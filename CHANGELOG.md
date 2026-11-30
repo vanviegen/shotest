@@ -7,6 +7,8 @@
 - Accepting a test with comments asks which of them the new screenshots resolve. Those kept stay open on the new baseline, so the test still needs attention, and its next review shows what changed since.
 - Screenshots with comments stand out with a red outline and badge, and are never folded away. Comments are typed in a multi-line box, and wrap to the width of their screenshot.
 - The overview no longer shows the changed screenshots of all tests to accept at once: accept tests on their own pages.
+- The `regions` test option stores screenshots in parts (a header, a menu, the rest), cut at the edges of elements you name, so that what screenshots share is stored once: a changed header no longer adds a new copy of every screenshot to `test-accepted/` and git.
+- The review app's overview lists the region changes that several screenshots share, showing the part that changed before and after, and accepts each of them everywhere at once: tests with no other changes count as accepted, and the others take it into their baseline, so their next review shows only the rest.
 
 ## 2.12.2 (2026-11-24)
 

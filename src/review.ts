@@ -18,6 +18,7 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { compressImages, conversionProgress } from './webp.js';
+import { composePixels, decodePixels, diffImageBox, encodePng, hashPixels, type Box } from './hash.js';
 import {
     findTestRecord,
     gcPoolFiles,
@@ -30,10 +31,12 @@ import {
     readComments,
     removeTestRecord,
     sameVisuals,
+    stepImageFiles,
     testName,
     writeComments,
     writeTestRecord,
     type ImageStepRecord,
+    type RegionRecord,
     type ReviewComment,
     type StepEventRecord,
     type StepRecord,
@@ -69,6 +72,36 @@ const imageExtensions = ['.png', '.webp'];
 
 function findScreenshotFile(dir: string, hash: string): string | undefined {
     return imageExtensions.map((ext) => hash + ext).find((file) => fs.existsSync(path.join(dir, file)));
+}
+
+// The regions of the screenshots stored in parts, by screenshot hash, as the
+// tests showing them are read (getTestDetails).
+const regionsByImage = new Map<string, RegionRecord[]>();
+
+/**
+ * The path of a screenshot in the first of `dirs` that has it. One stored in
+ * regions is put together from those, into test-results/ (where it stays for
+ * next time, and for the report): never into the baseline, which keeps only
+ * the parts.
+ */
+async function screenshotPath(dirs: string[], hash: string): Promise<string | undefined> {
+    const find = (hash: string) => {
+        const dir = dirs.find((dir) => findScreenshotFile(dir, hash));
+        return dir && path.join(dir, findScreenshotFile(dir, hash)!);
+    };
+    const whole = find(hash);
+    const regions = regionsByImage.get(hash);
+    if (whole || !regions) return whole;
+    const target = path.join(outputDir, hash + '.png');
+    if (fs.existsSync(target)) return target;
+
+    const files = regions.map((region) => find(region.image));
+    if (files.some((file) => !file)) return undefined;
+    const tiles = await Promise.all(regions.map(async (region, i) => ({ ...region, pixels: await decodePixels(files[i]!) })));
+    const tmpPath = target + '.tmp' + process.pid;
+    fs.writeFileSync(tmpPath, await encodePng(composePixels(tiles)));
+    fs.renameSync(tmpPath, target);
+    return target;
 }
 
 // ── Test identity ──────────────────────────────────────────────────
@@ -127,6 +160,8 @@ interface AlignedPair {
     role?: string;
     /** Why the current capture was not taken at rest (see ImageStepRecord). */
     unstable?: string;
+    acceptedRegions?: RegionRecord[];
+    currentRegions?: RegionRecord[];
     changed: boolean;
 }
 
@@ -155,6 +190,8 @@ function makeAlignedPair(
         viewport: step.viewport,
         role: step.role,
         unstable: currentStep?.unstable,
+        acceptedRegions: acceptedStep?.regions,
+        currentRegions: currentStep?.regions,
         changed,
     };
 }
@@ -283,6 +320,13 @@ function alignSteps(accepted: AlignEntry[], current: AlignEntry[]): AlignedPair[
     return result;
 }
 
+// With no test run under this identity, a baseline still there aligns
+// against nothing: every step comes out as removed, so the review app can
+// show what the stale baseline holds before it is dropped.
+function alignRecords(accepted: TestRecord | undefined, current: TestRecord | undefined): AlignedPair[] {
+    return alignSteps(buildAlignEntries(accepted?.steps ?? []), buildAlignEntries(current?.steps ?? []));
+}
+
 // What became of a step: the review app's getStepChange() decides the same.
 // A side counts as present when its field is *there*, not when it is truthy:
 // a gap step whose text is empty (suppressScreenshots('')) is still a step.
@@ -305,15 +349,17 @@ interface ReviewSession {
     accepted: string[];
     /** The comments of every test whose comments were edited, by test id. */
     comments: Record<string, ReviewComment[]>;
+    /** The keys of the region changes accepted wherever they occur (see regionChanges). */
+    regions: string[];
 }
 
 const sessionPath = path.join(outputDir, '.review-session.json');
 
 function loadSession(): ReviewSession {
     try {
-        return JSON.parse(fs.readFileSync(sessionPath, 'utf-8'));
+        return { regions: [], ...JSON.parse(fs.readFileSync(sessionPath, 'utf-8')) };
     } catch {
-        return { accepted: [], comments: {} };
+        return { accepted: [], comments: {}, regions: [] };
     }
 }
 
@@ -329,6 +375,115 @@ function isAccepted(id: string): boolean {
 
 function commentsOf(test: TestIdentity): ReviewComment[] {
     return session.comments[testId(test)] ?? readComments(acceptedDir, test);
+}
+
+// ── Region changes ─────────────────────────────────────────────────
+
+// A region of a step (see the regions test option) whose pixels changed in
+// place: same name and box on both sides. Changes with the same key are the
+// very same change, wherever they occur, and are accepted as one.
+interface RegionChange {
+    key: string;
+    name: string;
+    from: string;
+    to: string;
+    width: number;
+    height: number;
+}
+
+// The region changes of a step, and whether they are all that changed: both
+// sides split into the same regions, in the same boxes.
+function regionChanges(step: AlignedPair): { changes: RegionChange[]; only: boolean } {
+    const accepted = step.acceptedRegions ?? [];
+    const current = step.currentRegions ?? [];
+    const changes: RegionChange[] = [];
+    let only = accepted.length > 0 && accepted.length === current.length;
+    for (const from of accepted) {
+        const to = current.find((region) => region.name === from.name);
+        if (!to || to.x !== from.x || to.y !== from.y || to.width !== from.width || to.height !== from.height) {
+            only = false;
+        } else if (to.image !== from.image) {
+            changes.push({ key: `${from.name}:${from.image}:${to.image}`, name: from.name, from: from.image, to: to.image, width: from.width, height: from.height });
+        }
+    }
+    return { changes, only };
+}
+
+function acceptedRegionChanges(step: AlignedPair): RegionChange[] {
+    return regionChanges(step).changes.filter((change) => session.regions.includes(change.key));
+}
+
+// Whether a test's changes are all region changes the reviewer accepted: then
+// the test counts as accepted.
+function regionsCover(steps: AlignedPair[]): boolean {
+    if (session.regions.length === 0) return false;
+    let covered = false;
+    for (const step of steps) {
+        const change = stepChange(step);
+        if (change === 'unchanged') continue;
+        const { changes, only } = regionChanges(step);
+        if (change !== 'changed' || !only || !changes.every((regionChange) => session.regions.includes(regionChange.key))) return false;
+        covered = true;
+    }
+    return covered;
+}
+
+// Where in its region a change is, with some of what is around it: a menu
+// runs the height of the page, of which an item or two changed.
+const changedAreas = new Map<string, Box>();
+async function changedArea(change: RegionChange): Promise<Box> {
+    let area = changedAreas.get(change.key);
+    if (!area) {
+        const read = (hash: string) => {
+            const dir = [outputDir, acceptedDir].find((dir) => findScreenshotFile(dir, hash))!;
+            return fs.readFileSync(path.join(dir, findScreenshotFile(dir, hash)!));
+        };
+        // The two tiles are the same size, and differ.
+        const diff = (await diffImageBox(read(change.from), read(change.to))) as Box;
+        const margin = 24;
+        const x = Math.max(0, diff.x - margin);
+        const y = Math.max(0, diff.y - margin);
+        area = {
+            x, y,
+            width: Math.min(change.width, diff.x + diff.width + margin) - x,
+            height: Math.min(change.height, diff.y + diff.height + margin) - y,
+        };
+        changedAreas.set(change.key, area);
+    }
+    return area;
+}
+
+// The region changes that several screenshots have in common, most common
+// first: the review app offers to accept each of them everywhere at once.
+async function listRegionChanges(): Promise<Array<RegionChange & { steps: number; tests: number; accepted: boolean; area: Box }>> {
+    const acceptedByKey = new Map(loadTestRecords(acceptedDir).map((record) => [testId(record), record]));
+    const found = new Map<string, RegionChange & { steps: number; tests: Set<string> }>();
+    for (const record of loadTestRecords(outputDir)) {
+        const accepted = acceptedByKey.get(testId(record));
+        if (!accepted || sameVisuals(accepted.steps, record.steps)) continue;
+        for (const step of alignRecords(accepted, record)) {
+            for (const change of regionChanges(step).changes) {
+                const entry = found.get(change.key) ?? { ...change, steps: 0, tests: new Set<string>() };
+                entry.steps++;
+                entry.tests.add(testId(record));
+                found.set(change.key, entry);
+            }
+        }
+    }
+    return Promise.all([...found.values()]
+        .filter((change) => change.steps > 1)
+        .sort((a, b) => b.steps - a.steps || a.key.localeCompare(b.key))
+        .map(async (change) => ({ ...change, tests: change.tests.size, accepted: session.regions.includes(change.key), area: await changedArea(change) })));
+}
+
+function setRegionAccepted(key: string, accepted: boolean): void {
+    session.regions = session.regions.filter((other) => other !== key);
+    if (accepted) {
+        session.regions.push(key);
+        const to = key.slice(key.lastIndexOf(':') + 1);
+        if (!findScreenshotFile(acceptedDir, to)) void compressImages(outputDir, [to]);
+    }
+    saveSession();
 }
 
 // ── Test listing and details ───────────────────────────────────────
@@ -375,7 +530,7 @@ function getTests(): TestSummary[] {
     const currentTests = loadTestRecords(outputDir);
     const acceptedTests = loadTestRecords(acceptedDir);
     const acceptedByKey = new Map(acceptedTests.map((test) => [testId(test), test]));
-    const summary = (record: TestRecord, hasChanges: boolean, orphaned: boolean) => ({
+    const summary = (record: TestRecord, hasChanges: boolean, orphaned: boolean, regionsAccepted = false) => ({
         id: testId(record),
         file: orphaned ? orphanedGroupLabel : record.file,
         line: orphaned ? 0 : record.line ?? 0,
@@ -384,12 +539,15 @@ function getTests(): TestSummary[] {
         hasChanges,
         orphaned,
         stale: !orphaned && !!record.tree && !!currentTree && record.tree !== currentTree,
-        accepted: isAccepted(testId(record)),
+        accepted: isAccepted(testId(record)) || regionsAccepted,
         comments: commentsOf(record).length,
     });
 
-    const tests = currentTests.map((record) =>
-        summary(record, !sameVisuals(acceptedByKey.get(testId(record))?.steps ?? [], record.steps), false));
+    const tests = currentTests.map((record) => {
+        const accepted = acceptedByKey.get(testId(record));
+        const hasChanges = !sameVisuals(accepted?.steps ?? [], record.steps);
+        return summary(record, hasChanges, false, hasChanges && regionsCover(alignRecords(accepted, record)));
+    });
 
     // Baselines whose test is gone: renamed or deleted. Listing them (last) is
     // what makes them deletable from the review app; nothing else ever cleans
@@ -427,32 +585,38 @@ function commentStep(comment: ReviewComment, steps: AlignedPair[]): number | und
 
 function getTestDetails(test: TestIdentity): {
     manifest: TestRecord | null;
-    steps: AlignedPair[];
+    steps: Array<AlignedPair & { regionsAccepted: string[] }>;
     orphaned: boolean;
     accepted: boolean;
+    regionsCover: boolean;
     comments: Array<{ text: string; step?: number }>;
 } {
     const currentRecord = findTestRecord(outputDir, test);
     const acceptedRecord = findTestRecord(acceptedDir, test);
-    // With no test run under this identity, a baseline still there aligns
-    // against nothing: every step comes out as removed, so the review app
-    // can show what the stale baseline holds before it is dropped.
-    const steps = alignSteps(buildAlignEntries(acceptedRecord?.steps ?? []), buildAlignEntries(currentRecord?.steps ?? []));
+    for (const step of [...currentRecord?.steps ?? [], ...acceptedRecord?.steps ?? []]) {
+        if (!isGapStep(step) && step.regions) regionsByImage.set(step.image, step.regions);
+    }
+    const pairs = alignRecords(acceptedRecord, currentRecord);
+    // The regions are the server's business; the app is told which of them
+    // changed in a way accepted elsewhere.
+    const steps = pairs.map(({ acceptedRegions, currentRegions, ...step }, i) =>
+        ({ ...step, regionsAccepted: acceptedRegionChanges(pairs[i]).map((change) => change.name) }));
     return {
         manifest: currentRecord ?? null,
         steps,
         orphaned: !currentRecord && !!acceptedRecord,
         accepted: isAccepted(testId(test)),
+        regionsCover: regionsCover(pairs),
         comments: commentsOf(test).map((comment) => ({ text: comment.text, step: commentStep(comment, steps) })),
     };
 }
 
 // ── Deciding ───────────────────────────────────────────────────────
 
-// The images of a test's run that the accepted pool does not have yet.
+// The image files of a test's run that the accepted pool does not have yet.
 function newImages(record: TestRecord | undefined): string[] {
-    return (record?.steps ?? []).flatMap((step) =>
-        !isGapStep(step) && !findScreenshotFile(acceptedDir, step.image) ? [step.image] : []);
+    return (record?.steps ?? []).flatMap((step) => isGapStep(step) ? [] : stepImageFiles(step))
+        .filter((hash) => !findScreenshotFile(acceptedDir, hash));
 }
 
 function setAccepted(test: TestIdentity, accepted: boolean): void {
@@ -492,12 +656,62 @@ function stripForAccept(record: TestRecord): TestRecord {
     return { file: record.file, title: record.title, steps: record.steps };
 }
 
+// Copy images into the pool first, JSON second: a reader following the JSON
+// must find every file it references.
+function copyNewImages(record: TestRecord): void {
+    fs.mkdirSync(acceptedDir, { recursive: true });
+    for (const hash of newImages(record)) {
+        const sourceFile = findScreenshotFile(outputDir, hash);
+        if (!sourceFile) {
+            console.warn(`ShoTest: missing ${hash} in ${outputDir}, baseline will be incomplete`);
+            continue;
+        }
+        fs.copyFileSync(path.join(outputDir, sourceFile), path.join(acceptedDir, sourceFile));
+    }
+}
+
+// The baseline of a test not accepted, with the region changes accepted for
+// it taken in: its steps look as they did but for those regions, so that the
+// test's next review shows only what else changed. Undefined when there are
+// none to take in.
+async function patchBaseline(current: TestRecord): Promise<TestRecord | undefined> {
+    const accepted = findTestRecord(acceptedDir, current);
+    if (!accepted || session.regions.length === 0) return undefined;
+    const steps = [...accepted.steps];
+    let patched = false;
+    // The pairs that have an accepted side come in the order of its steps.
+    let index = 0;
+    for (const pair of alignRecords(accepted, current)) {
+        if (pair.acceptedImage === undefined && pair.acceptedGap === undefined) continue;
+        const at = index++;
+        const changes = acceptedRegionChanges(pair);
+        if (changes.length === 0) continue;
+        const step = steps[at] as ImageStepRecord;
+        const regions = step.regions!.map((region) =>
+            ({ ...region, image: changes.find((change) => change.name === region.name)?.to ?? region.image }));
+        const tiles = await Promise.all(regions.map(async (region) => {
+            const dir = [acceptedDir, outputDir].find((dir) => findScreenshotFile(dir, region.image))!;
+            return { ...region, pixels: await decodePixels(path.join(dir, findScreenshotFile(dir, region.image)!)) };
+        }));
+        steps[at] = { ...step, image: hashPixels(composePixels(tiles)), regions };
+        patched = true;
+    }
+    return patched ? { ...accepted, steps } : undefined;
+}
+
 async function applyReview(): Promise<void> {
-    const accepted = session.accepted.flatMap((id) => {
+    // Accepted are the tests marked so, and those that accepted region
+    // changes are all the changes of.
+    const ids = new Set([...session.accepted, ...getTests().filter((test) => test.accepted).map((test) => test.id)]);
+    const accepted = [...ids].flatMap((id) => {
         const test = decodeTestId(id);
         return test ? [{ test, record: findTestRecord(outputDir, test) }] : [];
     });
-    await compressImages(outputDir, accepted.flatMap(({ record }) => newImages(record)));
+    const patched = (await Promise.all(loadTestRecords(outputDir)
+        .filter((record) => !ids.has(testId(record)))
+        .map(patchBaseline)))
+        .flatMap((record) => record ?? []);
+    await compressImages(outputDir, [...accepted.map(({ record }) => record), ...patched].flatMap(newImages));
 
     for (const { test, record } of accepted) {
         // The test produced no record (orphaned baseline) or no screenshots at
@@ -509,19 +723,12 @@ async function applyReview(): Promise<void> {
             delete session.comments[testId(test)];
             continue;
         }
-
-        // Copy images into the pool first, JSON second: a reader following the
-        // JSON must find every file it references.
-        fs.mkdirSync(acceptedDir, { recursive: true });
-        for (const hash of newImages(record)) {
-            const sourceFile = findScreenshotFile(outputDir, hash);
-            if (!sourceFile) {
-                console.warn(`ShoTest: missing ${hash} in ${outputDir}, baseline will be incomplete`);
-                continue;
-            }
-            fs.copyFileSync(path.join(outputDir, sourceFile), path.join(acceptedDir, sourceFile));
-        }
+        copyNewImages(record);
         writeTestRecord(acceptedDir, stripForAccept(record));
+    }
+    for (const record of patched) {
+        copyNewImages(record);
+        writeTestRecord(acceptedDir, record);
     }
 
     // Accepting leaves comments be: the reviewer resolves them one by one, and
@@ -538,7 +745,7 @@ async function applyReview(): Promise<void> {
 
 function endSession(): void {
     fs.rmSync(sessionPath, { force: true });
-    session = { accepted: [], comments: {} };
+    session = { accepted: [], comments: {}, regions: [] };
 }
 
 // ── The report ─────────────────────────────────────────────────────
@@ -549,17 +756,12 @@ function endSession(): void {
  * with the comments and the steps they concern. Returns the exit code: 0
  * when nothing is left, 1 otherwise.
  */
-export function printReviewReport(): number {
+export async function printReviewReport(): Promise<number> {
     const tests = getTests().filter((test) => (test.hasChanges && !test.accepted) || test.comments > 0);
     if (tests.length === 0) {
         console.log('\nShoTest review: all visual changes are accepted, and no comments are open.');
         return 0;
     }
-
-    const imagePath = (dir: string, hash: string | undefined) => {
-        const file = hash && findScreenshotFile(dir, hash);
-        return file ? path.join(dir, file) : undefined;
-    };
 
     console.log(`\nShoTest review: ${tests.length} test(s) not accepted, or with comments:`);
     for (const test of tests) {
@@ -581,8 +783,8 @@ export function printReviewReport(): number {
             const event = significantEvents(step.currentEvents ?? step.acceptedEvents)[0];
             const where = event ? ` (${event.message}${event.source ? ` at ${event.source}` : ''})` : '';
             console.log(`  - On step ${comment.step! + 1}${where}: ${comment.text}`);
-            const current = imagePath(outputDir, step.currentImage);
-            const accepted = imagePath(acceptedDir, step.acceptedImage);
+            const current = step.currentImage && await screenshotPath([outputDir, acceptedDir], step.currentImage);
+            const accepted = step.acceptedImage && await screenshotPath([acceptedDir], step.acceptedImage);
             if (current) console.log(`    current screenshot: ${current}`);
             if (accepted && step.acceptedImage !== step.currentImage) console.log(`    accepted screenshot: ${accepted}`);
         }
@@ -658,7 +860,7 @@ function announceServer(port: number, openBrowser: boolean) {
  * a script, or an AI agent, waits for the reviewer's verdict by waiting for
  * `shotest review` to end. With nothing to review, it ends right away.
  */
-export function startReviewServer(options: StartReviewServerOptions = {}): Promise<http.Server> {
+export async function startReviewServer(options: StartReviewServerOptions = {}): Promise<http.Server> {
     const preferredPort = options.port ?? defaultPreferredPort;
     const openBrowser = options.openBrowser ?? true;
     const resolvedOutputDir = resolveReviewDirectory(outputDir);
@@ -698,7 +900,7 @@ export function startReviewServer(options: StartReviewServerOptions = {}): Promi
     // Nothing to review at all: don't bother binding a port or opening a
     // browser on an empty worklist.
     if (!getTests().some((test) => test.hasChanges || test.comments > 0)) {
-        process.exit(printReviewReport());
+        process.exit(await printReviewReport());
     }
 
     let currentPort = preferredPort;
@@ -707,9 +909,9 @@ export function startReviewServer(options: StartReviewServerOptions = {}): Promi
     // (exiting first would drop it), report and exit.
     const endReview = (res: http.ServerResponse, outcome: string) => {
         serveJson(res, { ok: true });
-        res.on('finish', () => {
+        res.on('finish', async () => {
             console.log(`\nShoTest review: ${outcome}.`);
-            process.exit(printReviewReport());
+            process.exit(await printReviewReport());
         });
     };
 
@@ -750,6 +952,18 @@ export function startReviewServer(options: StartReviewServerOptions = {}): Promi
                 const id = readTestId(res, acceptMatch[1]);
                 if (!id) return;
                 setAccepted(id, req.method === 'PUT');
+                serveJson(res, { ok: true });
+                return;
+            }
+
+            if (pathname === '/api/regions') {
+                serveJson(res, await listRegionChanges());
+                return;
+            }
+
+            const regionMatch = pathname.match(/^\/api\/regions\/([^/]+)$/);
+            if (regionMatch && (req.method === 'PUT' || req.method === 'DELETE')) {
+                setRegionAccepted(decodeURIComponent(regionMatch[1]), req.method === 'PUT');
                 serveJson(res, { ok: true });
                 return;
             }
@@ -795,16 +1009,13 @@ export function startReviewServer(options: StartReviewServerOptions = {}): Promi
             // side of a test that was skipped as unchanged is its baseline's.
             const imageMatch = pathname.match(/^\/image\/(current|accepted)\/([0-9a-f]{16})$/);
             if (imageMatch) {
-                const dirs = imageMatch[1] === 'current' ? [outputDir, acceptedDir] : [acceptedDir];
-                const dir = dirs.find((candidate) => findScreenshotFile(candidate, imageMatch[2]));
-                if (!dir) {
+                const file = await screenshotPath(imageMatch[1] === 'current' ? [outputDir, acceptedDir] : [acceptedDir], imageMatch[2]);
+                if (!file) {
                     res.writeHead(404);
                     res.end('Not found');
                     return;
                 }
-                const file = findScreenshotFile(dir, imageMatch[2])!;
-                const contentType = file.endsWith('.webp') ? 'image/webp' : 'image/png';
-                serveFile(res, path.join(dir, file), contentType);
+                serveFile(res, file, file.endsWith('.webp') ? 'image/webp' : 'image/png');
                 return;
             }
 

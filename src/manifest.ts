@@ -4,7 +4,9 @@
  *
  * Both test-results/ and test-accepted/ are flat:
  *   <test-base>.json           one file per test, listing its steps
- *   <hash>.png|.webp           screenshots, named by pixel-content hash (see hash.ts)
+ *   <hash>.png|.webp           screenshots, named by pixel-content hash (see hash.ts),
+ *                              or the regions of those captured with the
+ *                              `regions` test option
  *   <hash>.body.html           DOM snapshots (test-results only, when enabled)
  * test-accepted/ also holds:
  *   <test-base>.comments.json  review comments on a test not accepted yet
@@ -84,6 +86,14 @@ export interface ImageStepRecord {
     /** CSS-pixel viewport size, for mapping event boxes onto the image. */
     viewport?: { width: number; height: number };
     /**
+     * Set when the `regions` test option split the screenshot: then it is
+     * stored as these tiles, which cover it exactly, rather than as one file.
+     * `image` still names the whole: comparison is unaffected by how it is
+     * stored. Shared parts (a header, a menu) are thus stored once, and a
+     * change to one of them adds a single file rather than one per screenshot.
+     */
+    regions?: RegionRecord[];
+    /**
      * What happened while the page looked like this, in order. Consecutive
      * events whose captures hashed identically are folded into one step, so a
      * run of checks on an unchanged page shares a single screenshot.
@@ -99,6 +109,21 @@ export interface ImageStepRecord {
      * mostly seen on those — the review app flags the step with it.
      */
     unstable?: string;
+}
+
+/** A tile of a screenshot: its box in image pixels, and the pixel hash naming its pool file. */
+export interface RegionRecord {
+    name: string;
+    image: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+/** The pool files holding a step's screenshot. */
+export function stepImageFiles(step: ImageStepRecord): string[] {
+    return step.regions?.map((region) => region.image) ?? [step.image];
 }
 
 /** A placeholder for steps that ran without screenshots (suppressScreenshots). */
@@ -302,7 +327,9 @@ export function collectReferencedHashes(dir: string): Set<string> {
     const hashes = new Set<string>();
     for (const test of loadTestRecords(dir)) {
         for (const step of test.steps) {
-            if (!isGapStep(step)) hashes.add(step.image);
+            if (isGapStep(step)) continue;
+            hashes.add(step.image); // its HTML snapshots, if nothing else
+            for (const hash of stepImageFiles(step)) hashes.add(hash);
         }
     }
     return hashes;

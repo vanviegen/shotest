@@ -3,9 +3,9 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { fileURLToPath } from 'url';
 import { stripPngMetadata } from './png.js';
-import { diffImageBox, hashImagePixels } from './hash.js';
+import { cropPixels, decodePixels, diffImageBox, encodePng, hashPixels, type Pixels } from './hash.js';
 import { cacheResultsDir, restoreResult, storeResult } from './cache.js';
-import { testTitle, writeTestRecord, type StepEventRecord, type StepRecord, type TestRecord } from './manifest.js';
+import { testTitle, writeTestRecord, type RegionRecord, type StepEventRecord, type StepRecord, type TestRecord } from './manifest.js';
 
 export { expect };
 export type { Page };
@@ -44,6 +44,23 @@ export interface ShotestTestOptions {
      * the failure names the first error.
      */
     failOnPageError: boolean | 'console';
+    /**
+     * Store screenshots in parts, so that what many of them share (a header,
+     * a menu) is stored once. Each region takes a strip off one side of what
+     * earlier regions left of the screen, up to the opposite edge of the
+     * first element its selector matches: `{ name: 'header', selector:
+     * 'body > header', side: 'top' }` takes everything above the header's
+     * bottom edge. A region whose element is missing or empty takes nothing;
+     * what is left in the end is the region named 'main'.
+     */
+    regions: Region[];
+}
+
+/** A part of the screen to store screenshots in: see ShotestTestOptions.regions. */
+export interface Region {
+    name: string;
+    selector: string;
+    side: 'top' | 'bottom' | 'left' | 'right';
 }
 
 // ── Configuration ──────────────────────────────────────────────────
@@ -553,6 +570,7 @@ function describeLocatorInspection(method: string, args: any[]): string {
 let currentPoolDir = '';
 let currentBusySelector = '';
 let currentDetectUnstable = 0; // ms between the two captures, 0 = off
+let currentRegions: Region[] = [];
 let currentSteps: StepRecord[] = [];
 let lastStepLocation: SourceLocation | null = null;
 let pendingFailureText = '';
@@ -706,7 +724,7 @@ async function takeScreenshot(
         };
         events.push(failure);
     }
-    appendStep(actualPage, capture.hash, events, unstable || undefined);
+    appendStep(actualPage, capture, events, unstable || undefined);
 
     if (failure) {
         pendingFailureText = failure.message;
@@ -723,7 +741,7 @@ async function takeScreenshot(
  * a run of checks (usually ending with the action that changes the page)
  * shows as one screenshot with a list of events in the review app.
  */
-function appendStep(actualPage: Page, hash: string, events: StepEventRecord[], unstable?: string): void {
+function appendStep(actualPage: Page, { hash, regions }: Capture, events: StepEventRecord[], unstable?: string): void {
     const role = getPageRole(actualPage);
     const last = currentSteps[currentSteps.length - 1];
 
@@ -736,6 +754,7 @@ function appendStep(actualPage: Page, hash: string, events: StepEventRecord[], u
     currentSteps.push({
         image: hash,
         viewport: actualPage.viewportSize() ?? undefined,
+        regions,
         events: events.length > 0 ? events : undefined,
         role,
         unstable,
@@ -784,6 +803,8 @@ export async function splitIntoRoles<const Names extends readonly string[]>(page
  */
 interface Capture {
     hash: string;
+    /** How the screenshot is stored, when the regions test option split it. */
+    regions?: RegionRecord[];
     /**
      * detectUnstable only: where a second capture differed from this one —
      * a box in CSS pixels, null when the two were not even the same size —
@@ -807,7 +828,8 @@ async function shoot(page: Page): Promise<Buffer | null> {
 async function captureStep(page: Page): Promise<Capture | null> {
     const pngBuffer = await shoot(page);
     if (!pngBuffer) return null;
-    const hash = await hashImagePixels(pngBuffer);
+    const pixels = await decodePixels(pngBuffer);
+    const hash = hashPixels(pixels);
 
     let changedBox: EventBox | null | undefined;
     if (currentDetectUnstable > 0) {
@@ -826,16 +848,14 @@ async function captureStep(page: Page): Promise<Capture | null> {
         }
     }
 
-    const basePath = path.join(currentPoolDir, hash);
-    if (!fs.existsSync(basePath + '.png')) {
-        // Write-then-rename: a concurrent worker producing the same hash is
-        // writing the same bytes, and rename keeps readers from seeing either
-        // copy half-done.
-        const tmpPath = basePath + '.tmp' + process.pid;
-        fs.writeFileSync(tmpPath, pngBuffer);
-        fs.renameSync(tmpPath, basePath + '.png');
+    const regions = currentRegions.length > 0 ? await splitIntoRegions(page, pixels) : undefined;
+    if (regions) {
+        for (const region of regions) await writePoolImage(region.image, () => encodePng(cropPixels(pixels, region)));
+    } else {
+        await writePoolImage(hash, async () => pngBuffer);
     }
 
+    const basePath = path.join(currentPoolDir, hash);
     if (captureHtml && !fs.existsSync(basePath + '.body.html')) {
         try {
             const { body, head } = await page.evaluate(() => ({
@@ -847,7 +867,65 @@ async function captureStep(page: Page): Promise<Capture | null> {
         } catch { }
     }
 
-    return { hash, changedBox };
+    return { hash, regions, changedBox };
+}
+
+// Write-then-rename: a concurrent worker producing the same hash is writing
+// the same bytes, and rename keeps readers from seeing either copy half-done.
+async function writePoolImage(hash: string, encode: () => Promise<Buffer>): Promise<void> {
+    const filePath = path.join(currentPoolDir, hash + '.png');
+    if (fs.existsSync(filePath)) return;
+    const tmpPath = filePath + '.tmp' + process.pid;
+    fs.writeFileSync(tmpPath, await encode());
+    fs.renameSync(tmpPath, filePath);
+}
+
+/**
+ * The tiles the regions test option cuts a screenshot into, peeling strips
+ * off the sides at the edges of the regions' elements; undefined when no
+ * region took a part, leaving the screenshot whole.
+ */
+async function splitIntoRegions(page: Page, pixels: Pixels): Promise<RegionRecord[] | undefined> {
+    const { viewportWidth, rects } = await page.evaluate((selectors) => ({
+        viewportWidth: window.innerWidth,
+        rects: selectors.map((selector) => {
+            const rect = document.querySelector(selector)?.getBoundingClientRect();
+            return rect && rect.width > 0 && rect.height > 0 ? { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } : null;
+        }),
+    }), currentRegions.map((region) => region.selector));
+
+    // In image pixels, rounded to whole ones; tiles stay within what is left.
+    const scale = pixels.width / viewportWidth;
+    const rest = { top: 0, left: 0, bottom: pixels.height, right: pixels.width };
+    const edge = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(value * scale)));
+    const boxes: Array<Omit<RegionRecord, 'image'>> = [];
+    const add = (name: string, left: number, top: number, right: number, bottom: number) => {
+        if (right > left && bottom > top) boxes.push({ name, x: left, y: top, width: right - left, height: bottom - top });
+    };
+    currentRegions.forEach(({ name, side }, i) => {
+        const rect = rects[i];
+        if (!rect) return;
+        if (side === 'top') {
+            const at = edge(rect.bottom, rest.top, rest.bottom);
+            add(name, rest.left, rest.top, rest.right, at);
+            rest.top = at;
+        } else if (side === 'bottom') {
+            const at = edge(rect.top, rest.top, rest.bottom);
+            add(name, rest.left, at, rest.right, rest.bottom);
+            rest.bottom = at;
+        } else if (side === 'left') {
+            const at = edge(rect.right, rest.left, rest.right);
+            add(name, rest.left, rest.top, at, rest.bottom);
+            rest.left = at;
+        } else {
+            const at = edge(rect.left, rest.left, rest.right);
+            add(name, at, rest.top, rest.right, rest.bottom);
+            rest.right = at;
+        }
+    });
+    add('main', rest.left, rest.top, rest.right, rest.bottom);
+    if (boxes.length < 2) return undefined;
+    return boxes.map((box) => ({ ...box, image: hashPixels(cropPixels(pixels, box)) }));
 }
 
 // ── Locator wrapping ───────────────────────────────────────────────
@@ -1068,6 +1146,7 @@ function cachedResultsDir(testInfo: TestInfo): string | undefined {
 
 export const test = baseTest.extend<ShotestTestOptions & { page: ShotestPage; skipUnchanged: void }>({
     busySelector: ['', { option: true }],
+    regions: [[], { option: true }],
     detectUnstable: [parseDetectUnstable(process.env.SHOTEST_DETECT_UNSTABLE) || false, { option: true }],
     failOnPageError: [true, { option: true }],
     // Injected here rather than through defineConfig so it lands after all
@@ -1089,7 +1168,7 @@ export const test = baseTest.extend<ShotestTestOptions & { page: ShotestPage; sk
         }
         await use();
     }, { auto: true }],
-    page: async ({ page, busySelector, detectUnstable, failOnPageError }, use, testInfo) => {
+    page: async ({ page, busySelector, detectUnstable, failOnPageError, regions }, use, testInfo) => {
         const actualPage = page;
         const videoMode = detectVideoMode(testInfo);
 
@@ -1099,6 +1178,7 @@ export const test = baseTest.extend<ShotestTestOptions & { page: ShotestPage; sk
         const poolDir = path.dirname(outDir);
         currentPoolDir = poolDir;
         currentBusySelector = busySelector;
+        currentRegions = regions;
         currentDetectUnstable = parseDetectUnstable(detectUnstable);
         currentSteps = [];
         lastStepLocation = null;

@@ -22,7 +22,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { POOL_FILE_RE } from './hash.js';
-import { findTestRecord, isGapStep, writeTestRecord, type TestIdentity, type TestRecord } from './manifest.js';
+import { findTestRecord, isGapStep, stepImageFiles, writeTestRecord, type TestIdentity, type TestRecord } from './manifest.js';
 
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -50,10 +50,9 @@ function touch(file: string): void {
  */
 function copyResult(record: TestRecord, fromPool: string, toPool: string, toDir: string): boolean {
     fs.mkdirSync(toDir, { recursive: true });
-    for (const step of record.steps) {
-        if (isGapStep(step)) continue;
-        const from = path.join(fromPool, step.image + '.png');
-        const to = path.join(toPool, step.image + '.png');
+    for (const hash of record.steps.flatMap((step) => isGapStep(step) ? [] : stepImageFiles(step))) {
+        const from = path.join(fromPool, hash + '.png');
+        const to = path.join(toPool, hash + '.png');
         if (!fs.existsSync(to)) {
             if (!fs.existsSync(from)) return false;
             // Copy-then-rename: nobody sees a half-written screenshot.
