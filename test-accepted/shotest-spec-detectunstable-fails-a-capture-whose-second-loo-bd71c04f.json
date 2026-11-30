@@ -4,7 +4,7 @@
   "title": "detectUnstable fails a capture whose second look differs",
   "steps": [
     {
-      "image": "83cb480df62af3bb",
+      "image": "17f3f2f80a32731a",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,13 +13,13 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 30ms",
-          "source": "http://localhost:37349/:202:13"
+          "message": "Aberdeen queue took 25ms",
+          "source": "http://localhost:37699/:200:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:357"
+          "source": "tests/shotest.spec.js:356"
         },
         {
           "type": "assert",
@@ -30,13 +30,13 @@
             "width": 34,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:368",
-          "duration": 925
+          "source": "tests/shotest.spec.js:367",
+          "duration": 930
         },
         {
           "type": "error",
           "message": "Unstable frame: a second capture 600ms later differed within the marked area. Find what keeps the page moving and stop it under test, or wrap this part in suppressScreenshots() to capture nothing here.",
-          "source": "tests/shotest.spec.js:368",
+          "source": "tests/shotest.spec.js:367",
           "box": {
             "x": 966,
             "y": 660,

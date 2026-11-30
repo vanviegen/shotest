@@ -4,10 +4,11 @@
   "title": "supports describe hints and screenshot suppression",
   "steps": [
     {
-      "gap": "Open the failed test"
+      "gap": "Open the failed test",
+      "source": "tests/shotest.spec.js:137"
     },
     {
-      "image": "036f8135cbe786c4",
+      "image": "ace810eaa4ebb9c1",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -16,30 +17,30 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 18ms",
-          "source": "http://localhost:44239/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:202:13"
+          "message": "Aberdeen queue took 19ms",
+          "source": "http://localhost:36215/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:200:13"
         },
         {
           "type": "page",
           "message": "goto /test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ",
-          "source": "tests/shotest.spec.js:136"
+          "source": "tests/shotest.spec.js:135"
         },
         {
           "type": "describe",
           "message": "Verify the error is shown",
-          "source": "tests/shotest.spec.js:143"
+          "source": "tests/shotest.spec.js:142"
         },
         {
           "type": "assert",
           "message": "expect visible",
           "box": {
             "x": 266,
-            "y": 542,
+            "y": 660,
             "width": 33,
             "height": 24
           },
-          "source": "tests/shotest.spec.js:144",
-          "duration": 201
+          "source": "tests/shotest.spec.js:143",
+          "duration": 186
         }
       ]
     }

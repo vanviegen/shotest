@@ -61,7 +61,6 @@ test('covers core wrapped actions and assertions', async ({ page }) => {
 
   await page.getByRole('link', { name: 'unchanged', exact: true }).hover();
   await page.getByRole('link', { name: 'changed, removed and new steps', exact: true }).click();
-  await page.waitForTimeout(300); // the panel scrolls to its first change 150ms after opening
 
   // Twice pinned is back to automatic.
   const accepted = page.getByRole('button', { name: 'accepted', exact: true });

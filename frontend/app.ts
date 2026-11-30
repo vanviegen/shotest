@@ -10,12 +10,14 @@ import {
   circleCheck,
   clockAlert,
   eye,
+  foldHorizontal,
   house,
   loaderCircle,
   messageSquarePlus,
   messageSquareText,
   trash2,
   triangleAlert,
+  unfoldHorizontal,
   x,
 } from 'staffa/icons.js';
 
@@ -147,7 +149,9 @@ interface TestPanelCtx {
   id: string;
   // Marks the panel's list of steps, whose children are the steps in order.
   stepsClass: string;
-  $local: { detail: TestDetail | null; loading: boolean };
+  // `unfolded`: the steps of folded runs of unchanged steps the reviewer
+  // opened (see renderSteps), kept across reloads of the detail.
+  $local: { detail: TestDetail | null; loading: boolean; unfolded: Record<number, boolean> };
   reload: () => Promise<void>;
 }
 
@@ -198,6 +202,9 @@ const shotStyle = A.insertCss({
   '.marks': 'grid-area:1/1 position:relative pointer-events:none z-index:2',
   '.eventBox': 'position:absolute border: 2px solid; border-radius:4px',
   '.eventBox.flash': 'animation: shotest-mark-flash 600ms ease-in-out;',
+  // A screenshot with comments: open comments are what most needs doing.
+  '.stage.commented': 'outline: 3px solid $s-danger; outline-offset:4px;',
+  '.commentBadge': 'position:absolute top:-0.9rem right:-0.9rem z-index:3 display:flex align-items:center gap:0.3rem pv:0.25rem ph:0.6rem r:99px background:$s-danger color:#fff font-weight:700 box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);',
 });
 
 // The shared shape of all pills: step status, step counts, role labels.
@@ -348,12 +355,60 @@ function isUndecided(test: TestSummary): boolean {
   return test.hasChanges && !test.accepted && test.comments === 0;
 }
 
+// Asks which of a test's comments accepting it resolves, all of them ticked to
+// start with. Resolves to their indexes, or null when the reviewer cancels.
+function chooseResolvedComments(comments: ReviewComment[]): Promise<number[] | null> {
+  const $resolved = A.proxy(comments.map(() => true));
+  let result: number[] | null = null;
+  return new Promise((resolve) => {
+    void S.dialog({
+      header: 'Accept, and resolve which comments?',
+      attrs: 'width:min(90vw,36rem)',
+      content: (close) => {
+        A('p m:0 #Ticked comments are removed. The others stay open on the new baseline: the test still needs attention, and its next review shows what changed since.');
+        comments.forEach((comment, index) => {
+          S.checkbox({
+            bind: A.ref($resolved, index),
+            label: () => A('span white-space:pre-wrap word-break:break-word', () => {
+              if (comment.step !== undefined) A('span color:$s-muted #', `Screenshot ${comment.step + 1}: `);
+              A('#', comment.text);
+            }),
+          });
+        });
+        A('div display:flex justify-content:flex-end gap:0.5rem', () => {
+          S.button({ content: 'Cancel', attrs: '.neutral', click: close });
+          S.button({
+            content: 'Accept',
+            icon: check,
+            click: () => {
+              result = comments.flatMap((_, index) => $resolved[index] ? [index] : []);
+              close();
+            },
+          });
+        });
+      },
+      onClose: () => resolve(result),
+    });
+  });
+}
+
+// Accepting takes the test's new screenshots as its baseline. Its comments
+// are another matter: those the reviewer does not resolve here stay open.
 async function setAccepted(ctx: TestPanelCtx, accepted: boolean): Promise<void> {
-  const comments = ctx.$local.detail?.comments.length ?? 0;
-  if (accepted && comments > 0
-    && !await S.confirm(`Accepting this test removes its ${comments === 1 ? 'comment' : `${comments} comments`}, once the review is applied.`)) return;
+  const detail = ctx.$local.detail;
+  let resolved: number[] = [];
+  // A deleted baseline takes its comments along anyway.
+  if (accepted && detail && !detail.orphaned && detail.comments.length > 0) {
+    const chosen = await chooseResolvedComments(detail.comments);
+    if (!chosen) return;
+    resolved = chosen;
+  }
   const acceptedIndex = state.tests.findIndex((test) => test.id === ctx.id);
   try {
+    // Last first, so the indexes still to go stay valid.
+    for (const index of resolved.reverse()) {
+      await fetchJson(`/api/comments/${encodeURIComponent(ctx.id)}/${index}`, { method: 'DELETE' });
+    }
     await fetchJson(`/api/accepted/${encodeURIComponent(ctx.id)}`, { method: accepted ? 'PUT' : 'DELETE' });
   } catch (error) {
     reportFailure('Could not save that', error);
@@ -372,8 +427,37 @@ async function setAccepted(ctx: TestPanelCtx, accepted: boolean): Promise<void> 
   void shell.openPanelStack(next ? hrefForTest(next) : '/');
 }
 
+// Asks for a comment's text: Ctrl+Enter saves it. Resolves to null when the
+// reviewer cancels.
+function askCommentText(): Promise<string | null> {
+  const $comment = A.proxy({ text: '' });
+  let result: string | null = null;
+  return new Promise((resolve) => {
+    void S.dialog({
+      header: 'Comment on this screenshot',
+      attrs: 'width:min(90vw,36rem)',
+      content: (close) => {
+        const save = () => {
+          result = $comment.text;
+          close();
+        };
+        A('div keydown=', (event: KeyboardEvent) => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) save();
+        }, () => {
+          S.textarea({ bind: A.ref($comment, 'text'), placeholder: 'What is not right here?' });
+        });
+        A('div display:flex justify-content:flex-end gap:0.5rem', () => {
+          S.button({ content: 'Cancel', attrs: '.neutral', click: close });
+          S.button({ content: 'Save', click: save });
+        });
+      },
+      onClose: () => resolve(result),
+    });
+  });
+}
+
 async function addComment(ctx: TestPanelCtx, step: number): Promise<void> {
-  const text = (await S.prompt('Comment on this screenshot'))?.trim();
+  const text = (await askCommentText())?.trim();
   if (!text) return;
   try {
     await fetchJson(`/api/comments/${encodeURIComponent(ctx.id)}`, {
@@ -476,10 +560,8 @@ function detailHasChanges(detail: TestDetail | null): boolean {
   return (detail?.steps ?? []).some((step) => getStepChange(step) !== 'unchanged');
 }
 
-// Accepting takes the new visuals as the baseline and drops the comments, so
-// it is offered wherever there is either.
 function canAccept(detail: TestDetail | null): boolean {
-  return !!detail && (detail.accepted || detailHasChanges(detail) || detail.comments.length > 0);
+  return !!detail && (detail.accepted || detailHasChanges(detail));
 }
 
 function testIsFailed(status: string | undefined): boolean {
@@ -799,8 +881,8 @@ function renderEvents(events: StepEvent[], $sel: ListSel): void {
 // ── Rendering: nav ──────────────────────────────────────────────────
 
 function statusIcon(test: TestSummary): () => void {
-  if (test.accepted) return () => check({ size: '1.1em', color: 'var(--s-primary)' });
   if (test.comments > 0) return () => messageSquareText({ size: '1.1em', color: 'var(--s-danger)' });
+  if (test.accepted) return () => check({ size: '1.1em', color: 'var(--s-primary)' });
   if (test.orphaned) return () => trash2({ size: '1.1em', color: 'var(--s-danger)' });
   if (test.hasChanges) return () => circleAlert({ size: '1.1em', color: 'var(--s-warning)' });
   if (testIsFailed(test.status)) return () => triangleAlert({ size: '1.1em', color: 'var(--s-danger)' });
@@ -998,11 +1080,17 @@ function renderEventMarks(step: ReviewStep, lists: EventList[], $ui: StepUi): vo
 // The screenshot area. When the step fades between two images, both are
 // stacked (see shotStyle for the layering). The imgs are created once; only
 // classes toggle, so the fade actually animates.
-function renderStage(step: ReviewStep, fade: boolean, lists: EventList[], $ui: StepUi, shadowStyle: string): void {
+function renderStage(step: ReviewStep, fade: boolean, lists: EventList[], $ui: StepUi, shadowStyle: string, comments: number): void {
   const hash = step.currentImage || step.acceptedImage;
   if (!hash) return;
   A('div', shotStyle, () => {
-    A('div.stage', shadowStyle, () => {
+    if (comments) {
+      A('div.commentBadge', () => {
+        messageSquareText({ size: '1em' });
+        A('#', String(comments));
+      });
+    }
+    A('div.stage', shadowStyle, comments ? '.commented' : '', () => {
       // Hovering the image clears the event boxes, so it can be inspected
       // unobstructed. `.marks` is pointer-events:none and doesn't interfere.
       A('mouseenter=', () => { $ui.imageHovered = true; });
@@ -1100,29 +1188,63 @@ function renderEventLists(lists: EventList[], $ui: StepUi): void {
   });
 }
 
-// A step's comments, each removable, plus the button adding one. Also used
-// for the comments whose screenshot this run no longer has (`step` unset).
+// The event list would make a long column under every screenshot. A row of
+// badges sums it up instead, most urgent first: the failure the test ended
+// on, browser errors and warnings, slow events, then how many there are. The
+// lists pop up below the badges on hover (or focus), and stay up while the
+// pointer is on them, so hovering a row can point out its element.
+const eventSummaryStyle = A.insertCss({
+  '&': 'position:relative display:flex flex-wrap:wrap gap:0.3rem cursor:default outline:none',
+  '.pop': 'display:none position:absolute top:100% left:0 z-index:10 pt:0.4rem width: max(100%, 24rem);',
+  '&:hover .pop': 'display:block',
+  '&:focus-within .pop': 'display:block',
+  '.card': 'pv:0.5rem ph:0.8rem r:8px background:$s-bg max-height:60vh overflow:auto box-shadow: 0 8px 30px rgba(15, 23, 42, 0.3);',
+});
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function drawEventBadges(events: StepEvent[]): void {
+  const count = (match: (event: StepEvent) => boolean) => events.filter(match).length;
+  const consoleCount = (tone: ConsoleTone) => count((event) => event.type === 'console' && consoleTone(event.consoleType) === tone);
+  const errors = consoleCount('error');
+  const warnings = consoleCount('warning');
+  const slow = count((event) => (event.duration ?? 0) >= 1000);
+  if (events.some((event) => event.type === 'error')) A('span.s-s.danger', chipStyle, '#failed here');
+  if (errors) A('span.s-s.danger', chipStyle, '#', plural(errors, 'error'));
+  if (warnings) A('span.s-s.warning', chipStyle, '#', plural(warnings, 'warning'));
+  if (slow) A('span.s-s.warning', chipStyle, '#', `${slow} slow`);
+  A('span', chipStyle, plainChipStyle, '#', plural(events.length, 'event'));
+}
+
+function renderEventSummary(lists: EventList[], $ui: StepUi): void {
+  if (lists.every((list) => list.events.length === 0)) return;
+  A('div tabindex=0', eventSummaryStyle, () => {
+    // The current run's events, where there are two lists.
+    drawEventBadges(lists[lists.length - 1].events);
+    A('div.pop', () => A('div.card', () => renderEventLists(lists, $ui)));
+  });
+}
+
+// A step's comments, each removable. Also used for the comments whose
+// screenshot this run no longer has (`step` unset). They wrap to the width of
+// the screenshot above them.
 const commentStyle = A.insertCss({
   '&': 'display:flex align-items:flex-start gap:0.4rem pv:0.3rem ph:0.5rem r:6px font-size:0.85em white-space:pre-wrap word-break:break-word',
   '.text': 'flex:1',
 });
 
 function renderComments(ctx: TestPanelCtx, comments: ReviewComment[], step?: number): void {
-  comments.forEach((comment, index) => {
-    if (comment.step !== step) return;
-    A('div.s-s.danger', commentStyle, () => {
-      messageSquareText({ size: '1.1em' });
-      A('span.text #', comment.text);
-      S.iconButton({ icon: x, ariaLabel: 'Remove comment', attrs: '.small', click: () => void removeComment(ctx, index) });
-    });
-  });
-  if (step === undefined) return;
-  A('div', () => {
-    S.button({
-      content: 'Comment',
-      icon: messageSquarePlus,
-      attrs: '.neutral.small',
-      click: () => void addComment(ctx, step),
+  if (!comments.some((comment) => comment.step === step)) return;
+  A('div display:flex flex-direction:column gap:0.4rem width:0 min-width:100%', () => {
+    comments.forEach((comment, index) => {
+      if (comment.step !== step) return;
+      A('div.s-s.danger', commentStyle, () => {
+        messageSquareText({ size: '1.1em' });
+        A('span.text #', comment.text);
+        S.iconButton({ icon: x, ariaLabel: 'Remove comment', attrs: '.small', click: () => void removeComment(ctx, index) });
+      });
     });
   });
 }
@@ -1146,14 +1268,49 @@ function renderStep(ctx: TestPanelCtx, detail: TestDetail, index: number, roles:
   const fade = interactive && step.acceptedImage !== step.currentImage;
   const lists = buildEventLists(step, dualLists);
   const $ui = A.proxy<StepUi>({ imageHovered: false, side: 'auto' });
+  const comments = detail.comments.filter((comment) => comment.step === index).length;
   A('div display:flex flex-direction:column align-items:stretch gap:0.6rem width:max-content max-width:100% scroll-margin:1rem', extraAttrs, () => {
-    renderStepHeader(change, interactive, fade, step.unstable, $ui);
-    renderStage(step, fade, lists, $ui, stepShadow(roles, step.role));
-    renderEventLists(lists, $ui);
+    A('div display:flex align-items:center gap:0.5rem', () => {
+      renderStepHeader(change, interactive, fade, step.unstable, $ui);
+      S.iconButton({
+        icon: () => { messageSquarePlus(); S.addTooltip({ tip: 'Comment on this screenshot' }); },
+        ariaLabel: 'Comment',
+        attrs: '.small margin-left:auto',
+        click: () => void addComment(ctx, index),
+      });
+    });
+    renderStage(step, fade, lists, $ui, stepShadow(roles, step.role), comments);
+    renderEventSummary(lists, $ui);
     renderComments(ctx, detail.comments, index);
   });
 }
 
+// A run of unchanged steps, folded into one block, or unfolded with the block
+// still at its start to fold it back.
+const foldStyle = A.insertCss({
+  '&': 'appearance:none font-family:inherit align-self:stretch display:flex flex-direction:column align-items:center justify-content:center gap:0.3rem border:0 border-radius:8px pv:1rem ph:0.75rem min-width:7rem max-width:11rem cursor:pointer background:$s-faint color:$s-muted scroll-margin:1rem',
+  '&:hover': 'color:$s-text',
+  '&.open': 'background:transparent border: 1px solid $s-faint;',
+  '.count': 'font-size:1.4em font-weight:700 line-height:1',
+  '.what': 'font-size:0.8em text-align:center',
+});
+
+function renderFold(steps: ReviewStep[], run: number[], open: boolean, toggle: () => void): void {
+  const gaps = run.filter((index) => isGapStep(steps[index])).length;
+  A('button', foldStyle, open ? '.open' : '', 'click=', toggle, () => {
+    (open ? foldHorizontal : unfoldHorizontal)({ size: '1.2em' });
+    if (open) {
+      A('span.what #Fold these unchanged steps');
+      return;
+    }
+    A('span.count #', String(run.length));
+    A('span.what #unchanged steps');
+    if (gaps) A('span.what #', `incl. ${gaps} without screenshots`);
+  });
+}
+
+// Shows what changed, the unchanged steps right next to it for context, and
+// the steps with comments; any other run of two or more steps is folded.
 function renderSteps(ctx: TestPanelCtx, detail: TestDetail): void {
   const { steps } = detail;
   if (steps.length === 0) {
@@ -1161,13 +1318,35 @@ function renderSteps(ctx: TestPanelCtx, detail: TestDetail): void {
     return;
   }
   const roles = buildRoleInfo(steps);
-  // Row gap well above the image↔events gap inside a step, so an event list
-  // reads as belonging to the screenshot above it, not the one below.
+  const changed = (index: number) => !!steps[index] && getStepChange(steps[index]) !== 'unchanged';
+  const commented = new Set(detail.comments.map((comment) => comment.step));
+  const foldable = (index: number) => !changed(index - 1) && !changed(index) && !changed(index + 1) && !commented.has(index);
+  const { unfolded } = ctx.$local;
+  // Row gap well above the image↔events gap inside a step, so the events
+  // read as belonging to the screenshot above them, not the one below.
   A(`div.${ctx.stepsClass} display:flex flex-wrap:wrap column-gap:2.5rem row-gap:3rem align-items:flex-start pt:0.5rem`, () => {
-    steps.forEach((step, index) => {
-      // Changed steps are tagged for 'n'/'p' to find.
-      renderStep(ctx, detail, index, roles, getStepChange(step) === 'unchanged' ? '' : '.shotest-change');
-    });
+    for (let start = 0; start < steps.length;) {
+      let end = start;
+      while (end < steps.length && foldable(end)) end++;
+      if (end - start < 2) {
+        // Changed steps are tagged for 'n'/'p' to find.
+        renderStep(ctx, detail, start, roles, changed(start) ? '.shotest-change' : '');
+        start++;
+        continue;
+      }
+      const run = Array.from({ length: end - start }, (_, i) => start + i);
+      A(() => {
+        const open = run.every((index) => unfolded[index]);
+        renderFold(steps, run, open, () => {
+          for (const index of run) {
+            if (open) delete unfolded[index];
+            else unfolded[index] = true;
+          }
+        });
+        if (open) for (const index of run) renderStep(ctx, detail, index, roles);
+      });
+      start = end;
+    }
   });
 }
 
@@ -1243,6 +1422,12 @@ function renderTestHeader(ctx: TestPanelCtx, detail: TestDetail): void {
           if (counts.changed) drawStatusChip('changed', counts.changed);
           if (counts.new) drawStatusChip('new', counts.new);
           if (counts.removed) drawStatusChip('removed', counts.removed);
+          if (detail.comments.length) {
+            A('span.s-s.danger', chipStyle, () => {
+              messageSquareText({ size: '1.1em' });
+              A('#', plural(detail.comments.length, 'comment'));
+            });
+          }
           if (detail.steps.length > 0 && !counts.changed && !counts.new && !counts.removed) {
             A('span font-size:0.8em color:$s-muted #', `all ${detail.steps.length} unchanged`);
           }
@@ -1291,12 +1476,11 @@ function renderErrorBox(manifest: TestRecord): void {
 
 let panelSeq = 0;
 
-// A test, scrolled to the given step or else to its first change.
-function drawTestPanel($panel: S.Panel<{ id: string; step?: number }>): void {
+function drawTestPanel($panel: S.Panel<{ id: string }>): void {
   $panel.maxWidth = 'screen';
   const id = $panel.params.id;
 
-  const $local = A.proxy<TestPanelCtx['$local']>({ detail: null, loading: true });
+  const $local = A.proxy<TestPanelCtx['$local']>({ detail: null, loading: true, unfolded: {} });
   const ctx: TestPanelCtx = {
     id,
     stepsClass: `shotest-steps-${++panelSeq}`,
@@ -1321,27 +1505,6 @@ function drawTestPanel($panel: S.Panel<{ id: string; step?: number }>): void {
   A(() => {
     const test = state.tests.find((entry) => entry.id === id);
     $panel.title = test?.title ?? 'Test';
-  });
-
-  // Once the detail is drawn and the panel is actually on screen, bring the
-  // step to start at into view — once the images above it have loaded, as
-  // until then they take up no room. A marker class rather than an element
-  // ref: Aberdeen offers no ref hook, and `create=` transitions only fire for
-  // top-level redraws.
-  let scrolledDetail: TestDetail | null = null;
-  A(() => {
-    const detail = $local.detail;
-    if (!detail || $local.loading || !$panel.visible || scrolledDetail === detail) return;
-    scrolledDetail = detail;
-    const step = $panel.params.step ?? detail.steps.findIndex((entry) => getStepChange(entry) !== 'unchanged');
-    // The panel opens at the top already.
-    if (step <= 0) return;
-    setTimeout(async () => {
-      const steps = document.getElementsByClassName(ctx.stepsClass)[0];
-      if (!steps) return;
-      await Promise.all([...steps.getElementsByTagName('img')].map((img) => img.decode().catch(() => { })));
-      steps.children[step]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    }, 150);
   });
 
   A(() => {
@@ -1383,96 +1546,10 @@ function drawShortcutRow(keys: string[], label: string): void {
   });
 }
 
-// With fewer than this many changed screenshots to decide on, the overview
-// shows them all, to be accepted in one go.
-const GALLERY_LIMIT = 15;
-
-// A changed screenshot (or gap), with every test step it appears in.
-interface GalleryShot {
-  step: ReviewStep;
-  uses: { test: TestSummary; step: number }[];
-}
-
-const $gallery = A.proxy({ shots: [] as GalleryShot[] });
-let gallerySeq = 0;
-
-async function loadGallery(tests: TestSummary[]): Promise<void> {
-  const seq = ++gallerySeq;
-  const shots = new Map<string, GalleryShot>();
-  if (tests.length < GALLERY_LIMIT) {
-    let details: TestDetail[];
-    try {
-      details = await Promise.all(tests.map((test) => fetchJson<TestDetail>(`/api/test/${encodeURIComponent(test.id)}`)));
-    } catch (error) {
-      reportFailure('Could not load the changed screenshots', error);
-      return;
-    }
-    details.forEach((detail, index) => detail.steps.forEach((step, stepIndex) => {
-      if (getStepChange(step) === 'unchanged') return;
-      const key = JSON.stringify([step.acceptedImage, step.currentImage, step.acceptedGap, step.currentGap]);
-      if (!shots.has(key)) shots.set(key, { step, uses: [] });
-      shots.get(key)!.uses.push({ test: tests[index], step: stepIndex });
-    }));
-  }
-  if (seq === gallerySeq) $gallery.shots = shots.size < GALLERY_LIMIT ? [...shots.values()] : [];
-}
-
-async function acceptAll(tests: TestSummary[]): Promise<void> {
-  try {
-    for (const test of tests) await fetchJson(`/api/accepted/${encodeURIComponent(test.id)}`, { method: 'PUT' });
-  } catch (error) {
-    reportFailure('Could not save that', error);
-  }
-  await fetchTests();
-}
-
-function drawGallery(tests: TestSummary[]): void {
-  S.box({
-    header: 'Changed screenshots',
-    contentAttrs: 'display:flex flex-direction:column gap:2rem',
-    content: () => {
-      A('div', () => {
-        S.button({
-          content: `Accept all (${tests.length} ${tests.length === 1 ? 'test' : 'tests'})`,
-          icon: check,
-          click: () => void acceptAll(tests),
-        });
-      });
-      for (const { step, uses } of $gallery.shots) {
-        A('div display:flex flex-wrap:wrap align-items:flex-start gap:1.5rem', () => {
-          const change = getStepChange(step);
-          if (isGapStep(step)) {
-            renderGapStep(step, change);
-          } else {
-            const fade = change === 'changed' && step.acceptedImage !== step.currentImage;
-            const $ui = A.proxy<StepUi>({ imageHovered: false, side: 'auto' });
-            A('div display:flex flex-direction:column gap:0.6rem max-width:100%', () => {
-              renderStepHeader(change, change === 'changed', fade, step.unstable, $ui);
-              renderStage(step, fade, buildEventLists(step, false), $ui, plainShadowStyle);
-            });
-          }
-          A('div display:flex flex-direction:column gap:0.3rem font-size:0.9em', () => {
-            for (const use of uses) {
-              A('div display:flex align-items:center gap:0.4rem', () => {
-                A('a href=', `${hrefForTest(use.test.id)}/${use.step}`, '#', `${use.test.title} · screenshot ${use.step + 1}`);
-                if (testIsFailed(use.test.status)) drawFailedChip(use.test.status);
-              });
-              A('div font-size:0.85em color:$s-muted #', use.test.file);
-            }
-          });
-        });
-      }
-    },
-  });
-}
-
 function drawHomePanel($panel: S.Panel<{}>): void {
   $panel.title = 'Overview';
-  A(() => {
-    $panel.maxWidth = $gallery.shots.length ? 'screen' : 'half';
-  });
+  $panel.maxWidth = 'half';
   A(() => { $panel.loading = state.loadingTests && state.tests.length === 0; });
-  A(() => void loadGallery(state.tests.filter(isUndecided)));
 
   A('div display:flex flex-direction:column gap:1rem align-items:stretch', () => {
     A(() => {
@@ -1532,10 +1609,6 @@ function drawHomePanel($panel: S.Panel<{}>): void {
       }
     });
 
-    A(() => {
-      if ($gallery.shots.length) drawGallery(state.tests.filter(isUndecided));
-    });
-
     S.box({
       header: 'Keyboard shortcuts',
       contentAttrs: 'display:flex flex-direction:column gap:0.4rem',
@@ -1564,7 +1637,7 @@ function drawToolbar(): void {
   });
   A(() => {
     // The scale control only means something while screenshots are on screen.
-    if (route.current.p[0] !== 'test' && !(route.current.p.length === 0 && $gallery.shots.length)) return;
+    if (route.current.p[0] !== 'test') return;
     A('label display:flex align-items:center gap:0.4rem font-size:0.85em color:$s-muted', () => {
       A('span #Scale');
       A('input type=range min=0.1 max=1 step=0.01 bind=', A.ref(state, 'scale'), sliderStyle, () => {
@@ -1592,7 +1665,6 @@ const shell = S.main({
   routes: {
     '/': drawHomePanel,
     '/test/[id]': drawTestPanel,
-    '/test/[id]/[step=integer]': drawTestPanel,
   },
   notFound: ($panel) => {
     $panel.title = 'Not found';

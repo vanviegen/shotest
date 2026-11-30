@@ -500,12 +500,13 @@ async function applyReview(): Promise<void> {
     await compressImages(outputDir, accepted.flatMap(({ record }) => newImages(record)));
 
     for (const { test, record } of accepted) {
-        writeComments(acceptedDir, test, []);
-
         // The test produced no record (orphaned baseline) or no screenshots at
-        // all: accepting that state means dropping the baseline it left behind.
+        // all: accepting that state means dropping the baseline it left behind,
+        // and the comments on it.
         if (!record || record.steps.length === 0) {
             removeTestRecord(acceptedDir, test);
+            writeComments(acceptedDir, test, []);
+            delete session.comments[testId(test)];
             continue;
         }
 
@@ -523,9 +524,11 @@ async function applyReview(): Promise<void> {
         writeTestRecord(acceptedDir, stripForAccept(record));
     }
 
+    // Accepting leaves comments be: the reviewer resolves them one by one, and
+    // those kept stay open on the new baseline.
     for (const [id, comments] of Object.entries(session.comments)) {
         const test = decodeTestId(id);
-        if (test && !isAccepted(id)) writeComments(acceptedDir, test, comments);
+        if (test) writeComments(acceptedDir, test, comments);
     }
 
     // A replaced baseline may have been the last reference to some pool images.
@@ -558,7 +561,7 @@ export function printReviewReport(): number {
         return file ? path.join(dir, file) : undefined;
     };
 
-    console.log(`\nShoTest review: ${tests.length} test(s) not accepted:`);
+    console.log(`\nShoTest review: ${tests.length} test(s) not accepted, or with comments:`);
     for (const test of tests) {
         const identity = decodeTestId(test.id)!;
         const detail = getTestDetails(identity);

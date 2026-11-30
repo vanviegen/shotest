@@ -4,7 +4,7 @@
   "title": "captures browser console messages",
   "steps": [
     {
-      "image": "fab311dc0b5bcd8b",
+      "image": "cf1ace242a43565a",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,13 +13,13 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 17ms",
-          "source": "http://localhost:42227/:202:13"
+          "message": "Aberdeen queue took 19ms",
+          "source": "http://localhost:44023/:200:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:195"
+          "source": "tests/shotest.spec.js:194"
         },
         {
           "type": "console",
@@ -40,13 +40,13 @@
             "width": 191,
             "height": 38
           },
-          "source": "tests/shotest.spec.js:202",
-          "duration": 214
+          "source": "tests/shotest.spec.js:201",
+          "duration": 204
         }
       ]
     },
     {
-      "image": "50c48632d41df695",
+      "image": "3ad59ee111a0b839",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -60,8 +60,8 @@
         {
           "type": "screenshot",
           "message": "console-final",
-          "source": "tests/shotest.spec.js:208",
-          "duration": 178
+          "source": "tests/shotest.spec.js:207",
+          "duration": 180
         }
       ]
     }

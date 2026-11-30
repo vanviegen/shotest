@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.13.0 (2026-11-30)
+
+- A test in the review app shows its changes and the screenshots right around them; other runs of unchanged screenshots fold into a block that opens on a click. It no longer scrolls to the first change.
+- Beneath each screenshot, badges sum up its events (where the test failed, browser errors and warnings, slow events); hovering them shows the event list, which no longer fills the page.
+- Accepting a test with comments asks which of them the new screenshots resolve. Those kept stay open on the new baseline, so the test still needs attention, and its next review shows what changed since.
+- Screenshots with comments stand out with a red outline and badge, and are never folded away. Comments are typed in a multi-line box, and wrap to the width of their screenshot.
+- The overview no longer shows the changed screenshots of all tests to accept at once: accept tests on their own pages.
+
 ## 2.12.2 (2026-11-24)
 
 - Looking up cached results no longer reads every file in the project when ShoTest runs in a container that sees the files under another owner (a bind mount under rootless podman, say): it takes a fraction of a second there too.

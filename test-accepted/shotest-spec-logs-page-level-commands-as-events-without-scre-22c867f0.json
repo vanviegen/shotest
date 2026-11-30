@@ -4,7 +4,7 @@
   "title": "logs page-level commands as events without screenshots",
   "steps": [
     {
-      "image": "280dfc923e059442",
+      "image": "6e2cebea05d470fa",
       "viewport": {
         "width": 500,
         "height": 700
@@ -13,62 +13,62 @@
         {
           "type": "page",
           "message": "setViewportSize 500×700",
+          "source": "tests/shotest.spec.js:175"
+        },
+        {
+          "type": "console",
+          "consoleType": "debug",
+          "message": "Aberdeen queue took 27ms",
+          "source": "http://localhost:42265/:200:13"
+        },
+        {
+          "type": "page",
+          "message": "goto /",
           "source": "tests/shotest.spec.js:176"
         },
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 18ms",
-          "source": "http://localhost:46775/:202:13"
+          "message": "Aberdeen queue took 19ms",
+          "source": "http://localhost:42265/?variant=1:200:13"
         },
         {
           "type": "page",
-          "message": "goto /",
+          "message": "goto /?variant=1",
           "source": "tests/shotest.spec.js:177"
         },
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 17ms",
-          "source": "http://localhost:46775/?variant=1:202:13"
+          "message": "Aberdeen queue took 18ms",
+          "source": "http://localhost:42265/:200:13"
         },
         {
           "type": "page",
-          "message": "goto /?variant=1",
+          "message": "goBack",
           "source": "tests/shotest.spec.js:178"
         },
         {
           "type": "console",
           "consoleType": "debug",
           "message": "Aberdeen queue took 17ms",
-          "source": "http://localhost:46775/:202:13"
+          "source": "http://localhost:42265/?variant=1:200:13"
         },
         {
           "type": "page",
-          "message": "goBack",
+          "message": "goForward",
           "source": "tests/shotest.spec.js:179"
         },
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 17ms",
-          "source": "http://localhost:46775/?variant=1:202:13"
-        },
-        {
-          "type": "page",
-          "message": "goForward",
-          "source": "tests/shotest.spec.js:180"
-        },
-        {
-          "type": "console",
-          "consoleType": "debug",
-          "message": "Aberdeen queue took 15ms",
-          "source": "http://localhost:46775/?variant=1:202:13"
+          "message": "Aberdeen queue took 19ms",
+          "source": "http://localhost:42265/?variant=1:200:13"
         },
         {
           "type": "page",
           "message": "reload",
-          "source": "tests/shotest.spec.js:181"
+          "source": "tests/shotest.spec.js:180"
         },
         {
           "type": "assert",
@@ -79,8 +79,8 @@
             "width": 381,
             "height": 24
           },
-          "source": "tests/shotest.spec.js:182",
-          "duration": 187
+          "source": "tests/shotest.spec.js:181",
+          "duration": 173
         }
       ]
     }
