@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.13.0 (2026-11-30)
+## 2.13.0 (2026-12-01)
 
 - A test in the review app shows its changes and the screenshots right around them; other runs of unchanged screenshots fold into a block that opens on a click. It no longer scrolls to the first change.
 - Beneath each screenshot, badges sum up its events (where the test failed, browser errors and warnings, slow events); hovering them shows the event list, which no longer fills the page.
@@ -9,6 +9,7 @@
 - The overview no longer shows the changed screenshots of all tests to accept at once: accept tests on their own pages.
 - The `regions` test option stores screenshots in parts (a header, a menu, the rest), cut at the edges of elements you name, so that what screenshots share is stored once: a changed header no longer adds a new copy of every screenshot to `test-accepted/` and git.
 - The review app's overview lists the region changes that several screenshots share, showing the part that changed before and after, and accepts each of them everywhere at once: tests with no other changes count as accepted, and the others take it into their baseline, so their next review shows only the rest.
+- Every screenshot shows a fresh paint of the page. Chromium keeps what it painted before an image was decoded until something repaints that element (a background color under an opaque photo shows in its rounded corners and fractional edges), which made such screenshots flip between two variants from run to run. Screenshots that caught the stale paint change once.
 
 ## 2.12.2 (2026-11-24)
 

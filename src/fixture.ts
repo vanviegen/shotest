@@ -290,14 +290,37 @@ const SETTLED: SettleResult = { settled: true, unrest: '' };
  *
  * While the busySelector test option matches an element, the page is not
  * settled — covering changes no DOM observer sees, like an <img> still
- * decoding. Busy waits get their own, longer cap; `busy: false` leaves the
- * marker out, for a settle that precedes no capture.
+ * decoding. Busy waits get their own, longer cap.
+ *
+ * A settled page is left freshly painted (see `repaint` below). `capture:
+ * false` is for a settle that precedes no capture: it leaves both the busy
+ * marker and the fresh paint out.
  */
-async function settlePage(page: Page, { timeoutMs = SETTLE_TIMEOUT_MS, busy = true }: { timeoutMs?: number; busy?: boolean } = {}): Promise<SettleResult> {
-    const settleInPage = async ({ timeout, busyTimeout, busySelector }: { timeout: number; busyTimeout: number; busySelector: string }): Promise<SettleResult> => {
+async function settlePage(page: Page, { timeoutMs = SETTLE_TIMEOUT_MS, capture = true }: { timeoutMs?: number; capture?: boolean } = {}): Promise<SettleResult> {
+    const settleInPage = async ({ timeout, busyTimeout, busySelector, capture }: { timeout: number; busyTimeout: number; busySelector: string; capture: boolean }): Promise<SettleResult> => {
         let deadline = performance.now() + timeout;
         const busyDeadline = performance.now() + busyTimeout;
         const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+        // Chromium repaints an element only when something invalidates its
+        // paint, and some of what it paints from changes without doing so: it
+        // leaves out a background color under an image it knows to be opaque,
+        // which it knows only once the image is decoded — at raster, after
+        // the paint that showed it first. The color shows in the image's
+        // anti-aliased edges (a rounded corner, a fractional position) until
+        // whatever paints that element again, so the pixels tell how the
+        // page got here rather than what it is. This has every element
+        // painted again, at the next frame: a property that only painting
+        // reads (inherited, so it reaches shadow trees too) changes for all
+        // of them — through a constructed stylesheet, which is no DOM
+        // mutation, and gone again before the page or a frame can see it.
+        const repaint = () => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync('*, ::before, ::after { paint-order: markers !important }');
+            document.adoptedStyleSheets.push(sheet);
+            getComputedStyle(document.documentElement).paintOrder; // the change counts only once styles are computed with it
+            document.adoptedStyleSheets.pop();
+        };
 
         // 'div#log.chat.open': enough to find the element in the app.
         const describe = (node: unknown): string => {
@@ -349,6 +372,14 @@ async function settlePage(page: Page, { timeoutMs = SETTLE_TIMEOUT_MS, busy = tr
                     // cancel the endless.
                     try { animation.finish(); } catch { try { animation.cancel(); } catch { } }
                 }
+                // A repaint ahead of an image's decode paints the color again,
+                // and frames passing do not mean the decode is done: a frame
+                // only waits for the one before it to be rastered (its images
+                // decoded) when it has something new to show. Repainting for
+                // the settle's last frame as well makes that one wait, so the
+                // repaint after it finds every image decoded that the page
+                // showed before.
+                if (capture && quietFrames === 1) repaint();
                 await frame();
                 // Apps batch DOM work behind setTimeout(0) (render queues,
                 // event debouncing), and a timer queued before this hop runs
@@ -368,6 +399,7 @@ async function settlePage(page: Page, { timeoutMs = SETTLE_TIMEOUT_MS, busy = tr
                 if (unrest) lastUnrest = unrest;
                 quietFrames = unrest ? 0 : quietFrames + 1;
             }
+            if (capture) repaint();
             return { settled: true, unrest: '' };
         } finally {
             observer.disconnect();
@@ -375,7 +407,7 @@ async function settlePage(page: Page, { timeoutMs = SETTLE_TIMEOUT_MS, busy = tr
         }
     };
 
-    const params = { timeout: timeoutMs, busyTimeout: BUSY_TIMEOUT_MS, busySelector: busy ? currentBusySelector : '' };
+    const params = { timeout: timeoutMs, busyTimeout: BUSY_TIMEOUT_MS, busySelector: capture ? currentBusySelector : '', capture };
     const settle = async (): Promise<SettleResult> => {
         // A navigation mid-wait destroys the execution context — and the new
         // document is what the capture will show, so settle that one instead.
@@ -965,7 +997,7 @@ function wrapLocator(actualLocator: Locator, actualPage: Page): Locator {
                     // still-moving page can land beside its target. Nothing
                     // is captured here, so a busy marker — which holds
                     // captures — is not waited on.
-                    await settlePage(actualPage, { busy: false });
+                    await settlePage(actualPage, { capture: false });
                 }
                 const pointer = pointerMethods.includes(method) ? await pointerTarget(actualLocator, box, args[0]?.position) : null;
                 const result = await (actualLocator as any)[method](...args);

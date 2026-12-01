@@ -96,6 +96,22 @@ test('keeps a hover only while the clicked element\'s parent is under the mouse'
   await expect(page.locator('#late')).toHaveCSS('outline-style', 'none');
 });
 
+test('captures show a fresh paint of the page', async ({ page }) => {
+  // Chromium paints the red under the image only until the image is decoded:
+  // the first paint has it in the rounded corners, any later one does not.
+  await page.setContent(`
+    <div id="tile" style="margin: 10.3px; width: 113.33px; height: 113.33px; border-radius: 9px; overflow: hidden; background: #f00">
+      <img style="display: block; width: 100%; height: 100%" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEElEQVQI12NQWpUGRAwQCgAgdgTJzBdQIQAAAABJRU5ErkJggg==">
+    </div>
+  `);
+  await screenshot(page, 'first-paint');
+
+  // The page painting the tile again changes nothing: both screenshots are
+  // one step.
+  await page.locator('#tile').evaluate((tile) => { tile.style.outline = '1px solid transparent'; });
+  await screenshot(page, 'painted-again');
+});
+
 test('covers splitIntoRoles including repeated role names', async ({ page }) => {
   await page.goto(testUrl('unchanged'));
 

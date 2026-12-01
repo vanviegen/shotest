@@ -1,0 +1,28 @@
+{
+  "version": 4,
+  "file": "tests/shotest.spec.js",
+  "title": "captures show a fresh paint of the page",
+  "steps": [
+    {
+      "image": "2f8b7d3465630290",
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "events": [
+        {
+          "type": "screenshot",
+          "message": "first-paint",
+          "source": "tests/shotest.spec.js:107",
+          "duration": 73
+        },
+        {
+          "type": "screenshot",
+          "message": "painted-again",
+          "source": "tests/shotest.spec.js:112",
+          "duration": 62
+        }
+      ]
+    }
+  ]
+}
