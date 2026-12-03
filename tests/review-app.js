@@ -56,12 +56,10 @@ export const test = base.extend({
   // test, skipped ones included, so that must not take a review.
   port: async ({}, use) => use(await freePort()),
   baseURL: async ({ port }, use) => use(`http://localhost:${port}`),
-  // The project to review: a copy of review-fixture/, unless a test file
-  // makes another.
-  reviewDir: async ({}, use) => use(fixtureProject()),
   // `dir` holds the copy, `exited` resolves to the exit code once the review
   // is applied or discarded, and `output` is what the server printed.
-  review: async ({ port, reviewDir: dir }, use) => {
+  review: async ({ port }, use) => {
+    const dir = fixtureProject();
     const server = spawn(process.execPath, [cli, 'review'], {
       cwd: dir,
       env: { ...process.env, SHOTEST_PORT: String(port) },

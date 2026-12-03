@@ -1,7 +1,9 @@
 # Changelog
 
-## 2.13.1 (2026-12-03)
+## 2.14.0 (2026-12-03)
 
+- The `regions` test option is gone, and with it the overview's list of region changes: every screenshot is stored as one image again. It saved little: most changes are in a page's own content, which was stored anew for every screenshot all the same. Remove the option from your config.
+- Baselines that were stored in regions are deleted when ShoTest next runs, so their tests show up as new in the review: accept them once more.
 - The TPS guide (`TPS.md` in the skill) has agents start the review app in the background and request the merge, rather than wait for the user's review through `ask-human`. `tps.test` still uses `ask-human`.
 
 ## 2.13.0 (2026-12-01)

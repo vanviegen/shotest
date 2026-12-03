@@ -172,23 +172,6 @@ A test that ran on code that has changed since (any file git sees, uncommitted o
 
 `npx shotest review` ends once the review is applied or discarded — or right away, when there are no changes and no comments to look at. It then prints every test whose changes were not accepted or that has comments, with each comment, the step it is on and the paths of that step's screenshots, and exits with 0 when nothing is left (1 otherwise). Waiting for the command is thus waiting for a human's verdict, which is how an AI agent can hand its visual changes over and pick up the comments.
 
-## Storing screenshots in regions
-
-When most screenshots share parts (a header, a menu), the `regions` test option stores each screenshot in those parts instead of as a whole. Shared parts are then stored once, and a change to the header adds one new file to `test-accepted/` and to git, not a copy of every screenshot:
-
-```ts
-use: {
-  regions: [
-    { name: 'header', selector: 'body > header', side: 'top' },
-    { name: 'menu', selector: 'nav.sidebar', side: 'left' },
-  ],
-}
-```
-
-Each region takes a strip off one side of what the regions before it left of the screen, up to the opposite edge of the first element its selector matches: the header takes everything above the header element's bottom edge, then the menu takes everything left of the nav's right edge, below the header. What is left is the region named `main`. A region whose element is missing (a login page without a menu) takes nothing, and a screenshot that no region takes a part of is stored whole. As the parts always cover the screen exactly, this changes how screenshots are stored, never how they compare: turning it on (or changing the regions) makes no screenshot count as changed, and baselines take the new form as their tests get accepted. The review app puts the parts back together. Older ShoTest versions cannot show baselines stored this way.
-
-Regions also make for a quicker review when something many screenshots share has changed. The review app's overview lists each region change that several screenshots have in common (the same region, in the same place, changed from the same pixels to the same pixels), showing the part of the region that changed, before and after. Accepting one accepts it in every screenshot that has it: a test with no other changes then counts as accepted, and the others keep it in their baseline once the review is applied (with the rest of their screenshots as they were), so their next review shows only what else changed.
-
 ## Garbage collection
 
 `npx shotest gc` deletes pool images (and HTML snapshots) in `test-results/` and `test-accepted/` that are no longer referenced by any of the JSON files there. You'll rarely need it: `test-results/` is cleaned by every `npx shotest collect`, and `test-accepted/` whenever a review is applied.

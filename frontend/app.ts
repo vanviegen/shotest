@@ -86,8 +86,6 @@ interface ReviewStep {
   // Why the current capture was not taken at rest: the page never settled
   // (what was last seen moving), or a detectUnstable second capture differed.
   unstable?: string;
-  // The regions whose change here is accepted on the overview.
-  regionsAccepted: string[];
   changed: boolean;
 }
 
@@ -115,24 +113,7 @@ interface TestDetail {
   steps: ReviewStep[];
   orphaned: boolean;
   accepted: boolean;
-  // Its changes are all region changes accepted on the overview, which makes
-  // it count as accepted.
-  regionsCover: boolean;
   comments: ReviewComment[];
-}
-
-// A change to a region (see the regions test option) that several
-// screenshots share, accepted for all of them at once.
-interface RegionChange {
-  key: string;
-  name: string;
-  from: string;
-  to: string;
-  steps: number;
-  tests: number;
-  accepted: boolean;
-  // The part of the region the change is in, in image pixels.
-  area: EventBox;
 }
 
 // How the review server is doing. Everything this app offers — accepting,
@@ -147,7 +128,6 @@ type Connection = 'ok' | 'lost' | 'applied' | 'discarded';
 
 interface ReviewState {
   tests: TestSummary[];
-  regionChanges: RegionChange[];
   loadingTests: boolean;
   scale: number;
   toggleShowNew: boolean;
@@ -156,7 +136,6 @@ interface ReviewState {
 
 const state = A.proxy<ReviewState>({
   tests: [],
-  regionChanges: [],
   loadingTests: true,
   scale: 0.6,
   toggleShowNew: true,
@@ -352,10 +331,7 @@ A.derive(() => {
 async function fetchTests(): Promise<void> {
   state.loadingTests = true;
   try {
-    const [tests, regionChanges] = await Promise.all([
-      fetchJson<TestSummary[]>('/api/tests'),
-      fetchJson<RegionChange[]>('/api/regions'),
-    ]);
+    const tests = await fetchJson<TestSummary[]>('/api/tests');
     tests.sort((a, b) =>
       // Orphaned baselines have no source file to sort by; they go last.
       Number(a.orphaned) - Number(b.orphaned)
@@ -366,7 +342,6 @@ async function fetchTests(): Promise<void> {
     // Update in place (instead of replacing the array) so only tests that
     // actually changed redraw — keeping the nav pane's DOM and scroll intact.
     A.copy(state, 'tests', tests);
-    A.copy(state, 'regionChanges', regionChanges);
   } catch (error) {
     reportFailure('Could not load tests', error);
   } finally {
@@ -450,16 +425,6 @@ async function setAccepted(ctx: TestPanelCtx, accepted: boolean): Promise<void> 
   // stack, the same thing every link does under `linkNavigation: 'open'`.
   const next = findNextUndecidedTestId(Math.max(0, acceptedIndex));
   void shell.openPanelStack(next ? hrefForTest(next) : '/');
-}
-
-async function setRegionAccepted(key: string, accepted: boolean): Promise<void> {
-  try {
-    await fetchJson(`/api/regions/${encodeURIComponent(key)}`, { method: accepted ? 'PUT' : 'DELETE' });
-  } catch (error) {
-    reportFailure('Could not save that', error);
-    return;
-  }
-  await fetchTests();
 }
 
 // Asks for a comment's text: Ctrl+Enter saves it. Resolves to null when the
@@ -1054,7 +1019,7 @@ const sideTips: Record<Exclude<StepSide, 'auto'>, string> = {
   diff: 'Highlight the changed pixels; tap again to return to automatic',
 };
 
-function renderStepHeader(change: StepChange, interactive: boolean, canDiff: boolean, unstable: string | undefined, regionsAccepted: string[], $ui: StepUi): void {
+function renderStepHeader(change: StepChange, interactive: boolean, canDiff: boolean, unstable: string | undefined, $ui: StepUi): void {
   A('div display:flex align-items:stretch', () => {
     const attach = interactive ? tagAttachedStyle : '';
     if (change === 'unchanged') {
@@ -1067,10 +1032,6 @@ function renderStepHeader(change: StepChange, interactive: boolean, canDiff: boo
     // tooltip carries what was seen moving.
     if (unstable) {
       A('span.s-s.danger order:1 margin-left:0.4rem', chipStyle, '#unstable', () => S.addTooltip({ tip: unstable }));
-    }
-    for (const name of regionsAccepted) {
-      A('span.s-s.success order:1 margin-left:0.4rem', chipStyle, '#', `${name} accepted`, () =>
-        S.addTooltip({ tip: `The change to the ${name} region is accepted on the overview, in every screenshot that has it` }));
     }
     if (!interactive) return;
     const sides = canDiff ? (['accepted', 'current', 'diff'] as const) : (['accepted', 'current'] as const);
@@ -1310,7 +1271,7 @@ function renderStep(ctx: TestPanelCtx, detail: TestDetail, index: number, roles:
   const comments = detail.comments.filter((comment) => comment.step === index).length;
   A('div display:flex flex-direction:column align-items:stretch gap:0.6rem width:max-content max-width:100% scroll-margin:1rem', extraAttrs, () => {
     A('div display:flex align-items:center gap:0.5rem', () => {
-      renderStepHeader(change, interactive, fade, step.unstable, step.regionsAccepted, $ui);
+      renderStepHeader(change, interactive, fade, step.unstable, $ui);
       S.iconButton({
         icon: () => { messageSquarePlus(); S.addTooltip({ tip: 'Comment on this screenshot' }); },
         ariaLabel: 'Comment',
@@ -1428,10 +1389,7 @@ function renderTestActions(ctx: TestPanelCtx, detail: TestDetail): void {
     disabled: !next,
     attrs: '.small',
   });
-  if (detail.regionsCover && !detail.accepted) {
-    A('span font-size:0.85em color:$s-muted #its changes are accepted on the overview');
-    S.button({ content: 'Accepted', icon: check, attrs: '.success.small', disabled: true });
-  } else if (canAccept(detail)) {
+  if (canAccept(detail)) {
     S.button({
       content: () => {
         const label = detail.accepted ? 'Accepted' : detail.orphaned ? 'Delete baseline' : 'Accept';
@@ -1588,42 +1546,6 @@ function drawShortcutRow(keys: string[], label: string): void {
   });
 }
 
-function drawRegionChanges(): void {
-  S.box({
-    header: 'Changed in several screenshots',
-    contentAttrs: 'display:flex flex-direction:column gap:1.2rem',
-    content: () => {
-      A('p m:0 color:$s-muted font-size:0.9em #Accepting a change here accepts it in every screenshot that has it. Tests with no other changes count as accepted; the others keep it in their baseline once the review is applied, so their next review shows only the rest.');
-      for (const change of state.regionChanges) {
-        A('div display:flex flex-direction:column gap:0.4rem', () => {
-          A('div display:flex align-items:center gap:0.6rem', () => {
-            A('span font-weight:600 #', change.name);
-            A('span flex:1 color:$s-muted font-size:0.85em #', `in ${plural(change.steps, 'screenshot')} of ${plural(change.tests, 'test')}`);
-            S.button({
-              content: change.accepted ? 'Accepted' : 'Accept',
-              icon: check,
-              attrs: change.accepted ? '.success.small' : '.small',
-              click: () => void setRegionAccepted(change.key, !change.accepted),
-            });
-          });
-          // Only the part of the region that changed, at its own size.
-          const { x, y, width, height } = change.area;
-          A('div display:flex flex-wrap:wrap gap:1rem', () => {
-            for (const [label, kind, hash] of [['before', 'accepted', change.from], ['after', 'current', change.to]] as const) {
-              A('div display:flex flex-direction:column gap:0.3rem max-width:100%', () => {
-                A('div font-size:0.8em color:$s-muted #', label);
-                A('div overflow:hidden max-width:100% border: 1px solid $s-faint;', `width:${width}px height:${height}px`, () => {
-                  A('img display:block max-width:none', `margin-left:${-x}px margin-top:${-y}px`, 'src=', imageSrc(kind, hash));
-                });
-              });
-            }
-          });
-        });
-      }
-    },
-  });
-}
-
 function drawHomePanel($panel: S.Panel<{}>): void {
   $panel.title = 'Overview';
   $panel.maxWidth = 'half';
@@ -1685,10 +1607,6 @@ function drawHomePanel($panel: S.Panel<{}>): void {
           A('span #All screenshots match the accepted baselines.');
         });
       }
-    });
-
-    A(() => {
-      if (state.regionChanges.length > 0) drawRegionChanges();
     });
 
     S.box({

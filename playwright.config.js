@@ -10,12 +10,6 @@ export default defineConfig({
   use: {
     viewport: { width: 1000, height: 700 },
     screenshot: 'off',
-    headless: true,
-    // The review app's top bar and test list, stored once for the many
-    // screenshots that share them.
-    regions: [
-      { name: 'header', selector: '.s-main > header', side: 'top' },
-      { name: 'nav', selector: 'nav.s-nav-panel', side: 'left' },
-    ],
+    headless: true
   }
 });

@@ -4,9 +4,7 @@
  *
  * Both test-results/ and test-accepted/ are flat:
  *   <test-base>.json           one file per test, listing its steps
- *   <hash>.png|.webp           screenshots, named by pixel-content hash (see hash.ts),
- *                              or the regions of those captured with the
- *                              `regions` test option
+ *   <hash>.png|.webp           screenshots, named by pixel-content hash (see hash.ts)
  *   <hash>.body.html           DOM snapshots (test-results only, when enabled)
  * test-accepted/ also holds:
  *   <test-base>.comments.json  review comments on a test not accepted yet
@@ -86,14 +84,6 @@ export interface ImageStepRecord {
     /** CSS-pixel viewport size, for mapping event boxes onto the image. */
     viewport?: { width: number; height: number };
     /**
-     * Set when the `regions` test option split the screenshot: then it is
-     * stored as these tiles, which cover it exactly, rather than as one file.
-     * `image` still names the whole: comparison is unaffected by how it is
-     * stored. Shared parts (a header, a menu) are thus stored once, and a
-     * change to one of them adds a single file rather than one per screenshot.
-     */
-    regions?: RegionRecord[];
-    /**
      * What happened while the page looked like this, in order. Consecutive
      * events whose captures hashed identically are folded into one step, so a
      * run of checks on an unchanged page shares a single screenshot.
@@ -109,21 +99,6 @@ export interface ImageStepRecord {
      * mostly seen on those — the review app flags the step with it.
      */
     unstable?: string;
-}
-
-/** A tile of a screenshot: its box in image pixels, and the pixel hash naming its pool file. */
-export interface RegionRecord {
-    name: string;
-    image: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-}
-
-/** The pool files holding a step's screenshot. */
-export function stepImageFiles(step: ImageStepRecord): string[] {
-    return step.regions?.map((region) => region.image) ?? [step.image];
 }
 
 /** A placeholder for steps that ran without screenshots (suppressScreenshots). */
@@ -264,18 +239,27 @@ export function sameVisuals(a: StepRecord[], b: StepRecord[]): boolean {
 }
 
 /**
- * Split version 3 baselines — one JSON per spec file, listing its tests — into
- * one file per test. Leaves anything else alone.
+ * Brings a baseline up to date. Version 3 baselines (one JSON per spec file,
+ * listing its tests) are split into one file per test. Tests whose screenshots
+ * 2.13's `regions` option stored in parts are dropped, parts and all: they
+ * are new again.
  */
 export function migrateAcceptedDir(dir: string): void {
+    let dropped = false;
     for (const file of listTestJsonFiles(dir)) {
         const jsonPath = path.join(dir, file);
         let data: any;
         try { data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')); } catch { continue; }
-        if (data?.version !== 3 || !Array.isArray(data.tests)) continue;
-        for (const record of data.tests) writeTestRecord(dir, record);
+        if (data?.version === 3 && Array.isArray(data.tests)) {
+            for (const record of data.tests) writeTestRecord(dir, record);
+        } else if (data?.steps?.some((step: any) => step.regions)) {
+            dropped = true;
+        } else {
+            continue;
+        }
         fs.rmSync(jsonPath);
     }
+    if (dropped) gcPoolFiles(dir);
 }
 
 // ── Review comments ────────────────────────────────────────────────
@@ -327,9 +311,7 @@ export function collectReferencedHashes(dir: string): Set<string> {
     const hashes = new Set<string>();
     for (const test of loadTestRecords(dir)) {
         for (const step of test.steps) {
-            if (isGapStep(step)) continue;
-            hashes.add(step.image); // its HTML snapshots, if nothing else
-            for (const hash of stepImageFiles(step)) hashes.add(hash);
+            if (!isGapStep(step)) hashes.add(step.image);
         }
     }
     return hashes;

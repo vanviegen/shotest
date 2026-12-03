@@ -1,6 +1,6 @@
 {
   "name": "shotest",
-  "version": "2.13.1",
+  "version": "2.14.0",
   "description": "Playwright + visual diffs",
   "type": "module",
   "main": "./build/index.js",
