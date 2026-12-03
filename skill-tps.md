@@ -37,12 +37,12 @@ In `.gitignore`, ignore `test-results/`. Commit `test-accepted/`: running tests 
 
    Do not run `tps.test` yourself.
 
-2. Once the work is ready, have the user review what those tests show:
+2. Once the work is ready, start the review app in the background, leave it running, and end your turn requesting the merge:
 
    ```sh
-   /tps/guest-tool start rvw 1800 /tps/guest-tool ask-human 'Visual changes await your review in the [review app](http://localhost:3847): accept them or comment on them, then press **Apply**.' --service-command 'npx shotest review'
+   /tps/guest-tool start review 0 npx shotest review
    ```
 
-   The review takes as long as the user does: on exit code 124 it is still running, and `/tps/guest-tool await rvw 1800` waits some more. Do not leave it running when your turn ends (`/tps/guest-tool stop ask-human`, which ends `rvw` too): the review of `tps.test` needs its port. It exits with 0 when everything is accepted. Otherwise it prints the tests that were not accepted and the user's comments: address them, run the tests again, and have them reviewed again.
+   Do not wait for the review, nor use `ask-human` for it: the user finds the review app among the task's services and reviews when they get to it. What they accept goes into `test-accepted/`, which TPS commits with the work. If they send the task back instead, `/tps/guest-tool logs review` shows the tests they did not accept and their comments: address them, run the tests again, and `/tps/guest-tool restart review`.
 
 3. Leave the rest to `tps.test`, which TPS runs when the task is merged. The merged code is what has to pass, and no run of yours can vouch for that. It runs every test (those that passed on that very source tree come from the cache), and the user accepts what else changed, which TPS commits. If a test fails or the user does not accept everything, the task comes back to you with the test's output: the failed tests, or the tests not accepted and the user's comments.

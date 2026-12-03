@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.1 (2026-12-03)
+
+- The TPS guide (`TPS.md` in the skill) has agents start the review app in the background and request the merge, rather than wait for the user's review through `ask-human`. `tps.test` still uses `ask-human`.
+
 ## 2.13.0 (2026-12-01)
 
 - A test in the review app shows its changes and the screenshots right around them; other runs of unchanged screenshots fold into a block that opens on a click. It no longer scrolls to the first change.
