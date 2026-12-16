@@ -4,7 +4,7 @@
   "title": "an uncaught page exception fails the test",
   "steps": [
     {
-      "image": "17f3f2f80a32731a",
+      "image": "a9cf6460d752229f",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,36 +13,36 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 20ms",
-          "source": "http://localhost:41241/:200:13"
+          "message": "Aberdeen queue took 22ms",
+          "source": "http://localhost:43553/:202:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:212"
+          "source": "tests/shotest.spec.js:228"
         },
         {
           "type": "console",
           "consoleType": "error",
-          "message": "Error: uncaught in the page\n    at eval (eval at evaluate (:370:30), <anonymous>:3:13)"
+          "message": "Error: uncaught in the page\n    at eval (eval at evaluate (:377:30), <anonymous>:3:13)"
         },
         {
           "type": "assert",
           "message": "expect text \"0\"",
           "box": {
-            "x": 966,
+            "x": 967,
             "y": 660,
-            "width": 34,
+            "width": 33,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:215",
-          "duration": 194
+          "source": "tests/shotest.spec.js:231",
+          "duration": 200
         },
         {
           "type": "error",
-          "message": "The page raised an error, the first: Error: uncaught in the page\n    at eval (eval at evaluate (:370:30), <anonymous>:3:13)",
-          "source": "tests/shotest.spec.js:215",
-          "duration": 93
+          "message": "The page raised an error, the first: Error: uncaught in the page\n    at eval (eval at evaluate (:377:30), <anonymous>:3:13)",
+          "source": "tests/shotest.spec.js:231",
+          "duration": 122
         }
       ]
     }

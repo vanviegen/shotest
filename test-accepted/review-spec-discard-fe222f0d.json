@@ -4,7 +4,7 @@
   "title": "discard",
   "steps": [
     {
-      "image": "cf1ace242a43565a",
+      "image": "258e69ddc800994e",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,8 +13,8 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 25ms",
-          "source": "http://localhost:35685/:200:13"
+          "message": "Aberdeen queue took 20ms",
+          "source": "http://localhost:39743/:202:13"
         },
         {
           "type": "page",
@@ -25,18 +25,18 @@
           "type": "assert",
           "message": "expect visible",
           "box": {
-            "x": 231,
+            "x": 233,
             "y": 325,
-            "width": 191,
+            "width": 194,
             "height": 38
           },
           "source": "tests/review.spec.js:80",
-          "duration": 203
+          "duration": 220
         }
       ]
     },
     {
-      "image": "3ad59ee111a0b839",
+      "image": "0399535f0b9f39f7",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -48,16 +48,16 @@
           "box": {
             "x": 247,
             "y": 78,
-            "width": 260,
+            "width": 266,
             "height": 21
           },
           "source": "tests/review.spec.js:82",
-          "duration": 212
+          "duration": 225
         }
       ]
     },
     {
-      "image": "96ec059647ce9e41",
+      "image": "51114d92121056c8",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -69,31 +69,31 @@
           "box": {
             "x": 247,
             "y": 78,
-            "width": 117,
+            "width": 118,
             "height": 21
           },
           "source": "tests/review.spec.js:84",
-          "duration": 216
+          "duration": 237
         },
         {
           "type": "assert",
           "message": "expect visible",
           "box": {
-            "x": 604,
+            "x": 600,
             "y": 19,
-            "width": 73,
+            "width": 74,
             "height": 20
           },
           "source": "tests/review.spec.js:85",
-          "duration": 166
+          "duration": 170
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 685,
+            "x": 682,
             "y": 17,
-            "width": 64,
+            "width": 66,
             "height": 26
           },
           "source": "tests/review.spec.js:87",
@@ -102,7 +102,7 @@
       ]
     },
     {
-      "image": "b51f809beccbe840",
+      "image": "be9861732ac9b12c",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -112,18 +112,18 @@
           "type": "action",
           "message": "click",
           "box": {
-            "x": 647,
+            "x": 649,
             "y": 374,
             "width": 56,
             "height": 37
           },
           "source": "tests/review.spec.js:88",
-          "duration": 223
+          "duration": 243
         }
       ]
     },
     {
-      "image": "ee9ad120b6c071fa",
+      "image": "0af748d2c6d789ee",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -139,7 +139,7 @@
             "height": 43
           },
           "source": "tests/review.spec.js:89",
-          "duration": 238
+          "duration": 254
         }
       ]
     }

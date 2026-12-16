@@ -4,7 +4,7 @@
   "title": "covers demo helpers in non-video mode",
   "steps": [
     {
-      "image": "317ae23aa5d48b16",
+      "image": "c6b406ea2d305867",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,13 +13,13 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 18ms",
-          "source": "http://localhost:37173/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:200:13"
+          "message": "Aberdeen queue took 21ms",
+          "source": "http://localhost:39209/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:202:13"
         },
         {
           "type": "page",
           "message": "goto /test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ",
-          "source": "tests/shotest.spec.js:116"
+          "source": "tests/shotest.spec.js:132"
         },
         {
           "type": "action",
@@ -30,13 +30,13 @@
             "width": 175,
             "height": 49
           },
-          "source": "tests/shotest.spec.js:118",
-          "duration": 178
+          "source": "tests/shotest.spec.js:134",
+          "duration": 200
         }
       ]
     },
     {
-      "image": "88a3ea2400ebdccd",
+      "image": "ffe55a7aaf56e5ec",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -51,8 +51,8 @@
             "width": 183,
             "height": 20
           },
-          "source": "tests/shotest.spec.js:119",
-          "duration": 205
+          "source": "tests/shotest.spec.js:135",
+          "duration": 253
         },
         {
           "type": "action",
@@ -63,13 +63,13 @@
             "width": 26,
             "height": 26
           },
-          "source": "tests/shotest.spec.js:121",
-          "duration": 170
+          "source": "tests/shotest.spec.js:137",
+          "duration": 185
         }
       ]
     },
     {
-      "image": "c1a3e5c444523731",
+      "image": "53986c2958e669f0",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -84,13 +84,13 @@
             "width": 539,
             "height": 64
           },
-          "source": "tests/shotest.spec.js:122",
-          "duration": 241
+          "source": "tests/shotest.spec.js:138",
+          "duration": 258
         }
       ]
     },
     {
-      "image": "178dcec0c0d83784",
+      "image": "4ac4adc7ec623dfd",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -105,25 +105,25 @@
             "width": 539,
             "height": 64
           },
-          "source": "tests/shotest.spec.js:123",
-          "duration": 159
+          "source": "tests/shotest.spec.js:139",
+          "duration": 189
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 608,
+            "x": 606,
             "y": 394,
-            "width": 84,
+            "width": 86,
             "height": 37
           },
-          "source": "tests/shotest.spec.js:125",
-          "duration": 163
+          "source": "tests/shotest.spec.js:141",
+          "duration": 185
         }
       ]
     },
     {
-      "image": "88a3ea2400ebdccd",
+      "image": "ffe55a7aaf56e5ec",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -132,140 +132,140 @@
         {
           "type": "wait",
           "message": "waitForTimeout 50ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 191
+          "source": "tests/shotest.spec.js:144",
+          "duration": 201
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 102
+          "source": "tests/shotest.spec.js:144",
+          "duration": 118
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 94
+          "source": "tests/shotest.spec.js:144",
+          "duration": 118
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 100
+          "source": "tests/shotest.spec.js:144",
+          "duration": 105
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 99
+          "source": "tests/shotest.spec.js:144",
+          "duration": 117
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 96
+          "source": "tests/shotest.spec.js:144",
+          "duration": 117
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 98
+          "source": "tests/shotest.spec.js:144",
+          "duration": 110
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 99
+          "source": "tests/shotest.spec.js:144",
+          "duration": 116
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 108
+          "source": "tests/shotest.spec.js:144",
+          "duration": 116
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 108
+          "source": "tests/shotest.spec.js:144",
+          "duration": 114
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 107
+          "source": "tests/shotest.spec.js:144",
+          "duration": 113
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 99
+          "source": "tests/shotest.spec.js:144",
+          "duration": 120
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 96
+          "source": "tests/shotest.spec.js:144",
+          "duration": 111
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 97
+          "source": "tests/shotest.spec.js:144",
+          "duration": 111
         },
         {
           "type": "wait",
           "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 98
-        },
-        {
-          "type": "wait",
-          "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 104
-        },
-        {
-          "type": "wait",
-          "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 106
-        },
-        {
-          "type": "wait",
-          "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 99
-        },
-        {
-          "type": "wait",
-          "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 98
-        },
-        {
-          "type": "wait",
-          "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 98
-        },
-        {
-          "type": "wait",
-          "message": "waitForTimeout 10ms",
-          "source": "tests/shotest.spec.js:128",
+          "source": "tests/shotest.spec.js:144",
           "duration": 115
         },
         {
           "type": "wait",
+          "message": "waitForTimeout 10ms",
+          "source": "tests/shotest.spec.js:144",
+          "duration": 119
+        },
+        {
+          "type": "wait",
+          "message": "waitForTimeout 10ms",
+          "source": "tests/shotest.spec.js:144",
+          "duration": 110
+        },
+        {
+          "type": "wait",
+          "message": "waitForTimeout 10ms",
+          "source": "tests/shotest.spec.js:144",
+          "duration": 114
+        },
+        {
+          "type": "wait",
+          "message": "waitForTimeout 10ms",
+          "source": "tests/shotest.spec.js:144",
+          "duration": 114
+        },
+        {
+          "type": "wait",
+          "message": "waitForTimeout 10ms",
+          "source": "tests/shotest.spec.js:144",
+          "duration": 118
+        },
+        {
+          "type": "wait",
+          "message": "waitForTimeout 10ms",
+          "source": "tests/shotest.spec.js:144",
+          "duration": 118
+        },
+        {
+          "type": "wait",
           "message": "waitForTimeout 50ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 151
+          "source": "tests/shotest.spec.js:144",
+          "duration": 145
         },
         {
           "type": "wait",
           "message": "waitForTimeout 200ms",
-          "source": "tests/shotest.spec.js:128",
-          "duration": 308
+          "source": "tests/shotest.spec.js:144",
+          "duration": 299
         },
         {
           "type": "assert",
@@ -276,14 +276,14 @@
             "width": 252,
             "height": 420
           },
-          "source": "tests/shotest.spec.js:129",
-          "duration": 185
+          "source": "tests/shotest.spec.js:145",
+          "duration": 160
         },
         {
           "type": "screenshot",
           "message": "demo-final",
-          "source": "tests/shotest.spec.js:131",
-          "duration": 129
+          "source": "tests/shotest.spec.js:147",
+          "duration": 101
         }
       ]
     }

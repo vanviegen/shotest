@@ -202,6 +202,10 @@ const CHROMIUM_DETERMINISM_ARGS = [
     '--force-color-profile=srgb',
 ];
 
+// The fonts Chromium renders with: Roboto in all weights in front of the
+// system's own (see fonts.conf).
+const FONTS_CONF = fileURLToPath(new URL('../fonts.conf', import.meta.url));
+
 // ── Stability CSS ──────────────────────────────────────────────────
 
 // Nothing is ever injected into the page for screenshots themselves — they
@@ -1106,7 +1110,12 @@ export const test = baseTest.extend<ShotestTestOptions & { page: ShotestPage; sk
     // config/project merging, and only for the browser it belongs to.
     launchOptions: [async ({ launchOptions, browserName }, use) => {
         if (browserName === 'chromium') {
-            await use({ ...launchOptions, args: [...(launchOptions.args ?? []), ...CHROMIUM_DETERMINISM_ARGS] });
+            await use({
+                ...launchOptions,
+                args: [...(launchOptions.args ?? []), ...CHROMIUM_DETERMINISM_ARGS],
+                // A config's own FONTCONFIG_FILE wins: fonts of its own.
+                env: { ...process.env, FONTCONFIG_FILE: FONTS_CONF, ...launchOptions.env },
+            });
         } else {
             await use(launchOptions);
         }

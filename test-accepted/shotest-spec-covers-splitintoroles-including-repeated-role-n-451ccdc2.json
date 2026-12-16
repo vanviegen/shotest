@@ -4,7 +4,7 @@
   "title": "covers splitIntoRoles including repeated role names",
   "steps": [
     {
-      "image": "317ae23aa5d48b16",
+      "image": "c6b406ea2d305867",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,13 +13,13 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 33ms",
-          "source": "http://localhost:39919/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:200:13"
+          "message": "Aberdeen queue took 19ms",
+          "source": "http://localhost:46775/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:202:13"
         },
         {
           "type": "page",
           "message": "goto /test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ",
-          "source": "tests/shotest.spec.js:100"
+          "source": "tests/shotest.spec.js:116"
         },
         {
           "type": "assert",
@@ -27,17 +27,17 @@
           "box": {
             "x": 247,
             "y": 78,
-            "width": 84,
+            "width": 88,
             "height": 21
           },
-          "source": "tests/shotest.spec.js:103",
-          "duration": 213
+          "source": "tests/shotest.spec.js:119",
+          "duration": 228
         }
       ],
       "role": "beta"
     },
     {
-      "image": "317ae23aa5d48b16",
+      "image": "c6b406ea2d305867",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -52,14 +52,14 @@
             "width": 175,
             "height": 37
           },
-          "source": "tests/shotest.spec.js:105",
-          "duration": 221
+          "source": "tests/shotest.spec.js:121",
+          "duration": 203
         }
       ],
       "role": "alpha"
     },
     {
-      "image": "ace810eaa4ebb9c1",
+      "image": "800f2884d963fc7a",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -71,17 +71,17 @@
           "box": {
             "x": 247,
             "y": 78,
-            "width": 117,
+            "width": 118,
             "height": 21
           },
-          "source": "tests/shotest.spec.js:106",
-          "duration": 232
+          "source": "tests/shotest.spec.js:122",
+          "duration": 233
         }
       ],
       "role": "alpha"
     },
     {
-      "image": "317ae23aa5d48b16",
+      "image": "c6b406ea2d305867",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -96,14 +96,14 @@
             "width": 175,
             "height": 49
           },
-          "source": "tests/shotest.spec.js:108",
-          "duration": 190
+          "source": "tests/shotest.spec.js:124",
+          "duration": 170
         }
       ],
       "role": "beta"
     },
     {
-      "image": "88a3ea2400ebdccd",
+      "image": "ffe55a7aaf56e5ec",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -118,14 +118,14 @@
             "width": 183,
             "height": 20
           },
-          "source": "tests/shotest.spec.js:109",
-          "duration": 223
+          "source": "tests/shotest.spec.js:125",
+          "duration": 233
         }
       ],
       "role": "beta"
     },
     {
-      "image": "ace810eaa4ebb9c1",
+      "image": "800f2884d963fc7a",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -134,14 +134,14 @@
         {
           "type": "screenshot",
           "message": "alpha-state",
-          "source": "tests/shotest.spec.js:111",
-          "duration": 107
+          "source": "tests/shotest.spec.js:127",
+          "duration": 101
         }
       ],
       "role": "alpha"
     },
     {
-      "image": "88a3ea2400ebdccd",
+      "image": "ffe55a7aaf56e5ec",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -150,8 +150,8 @@
         {
           "type": "screenshot",
           "message": "beta-state",
-          "source": "tests/shotest.spec.js:112",
-          "duration": 81
+          "source": "tests/shotest.spec.js:128",
+          "duration": 94
         }
       ],
       "role": "beta"

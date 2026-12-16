@@ -5,10 +5,10 @@
   "steps": [
     {
       "gap": "Open the failed test",
-      "source": "tests/shotest.spec.js:137"
+      "source": "tests/shotest.spec.js:153"
     },
     {
-      "image": "ace810eaa4ebb9c1",
+      "image": "800f2884d963fc7a",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -17,18 +17,18 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 19ms",
-          "source": "http://localhost:36215/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:200:13"
+          "message": "Aberdeen queue took 20ms",
+          "source": "http://localhost:42577/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ:202:13"
         },
         {
           "type": "page",
           "message": "goto /test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQiXQ",
-          "source": "tests/shotest.spec.js:135"
+          "source": "tests/shotest.spec.js:151"
         },
         {
           "type": "describe",
           "message": "Verify the error is shown",
-          "source": "tests/shotest.spec.js:142"
+          "source": "tests/shotest.spec.js:158"
         },
         {
           "type": "assert",
@@ -36,11 +36,11 @@
           "box": {
             "x": 266,
             "y": 660,
-            "width": 33,
+            "width": 35,
             "height": 24
           },
-          "source": "tests/shotest.spec.js:143",
-          "duration": 186
+          "source": "tests/shotest.spec.js:159",
+          "duration": 176
         }
       ]
     }

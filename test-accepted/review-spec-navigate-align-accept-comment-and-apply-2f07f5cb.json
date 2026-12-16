@@ -4,7 +4,7 @@
   "title": "navigate, align, accept, comment and apply",
   "steps": [
     {
-      "image": "cf1ace242a43565a",
+      "image": "258e69ddc800994e",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,8 +13,8 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 29ms",
-          "source": "http://localhost:45431/:200:13"
+          "message": "Aberdeen queue took 21ms",
+          "source": "http://localhost:37199/:202:13"
         },
         {
           "type": "page",
@@ -25,30 +25,30 @@
           "type": "assert",
           "message": "expect visible",
           "box": {
-            "x": 277,
+            "x": 279,
             "y": 171,
             "width": 274,
             "height": 24
           },
           "source": "tests/review.spec.js:15",
-          "duration": 237
+          "duration": 243
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 231,
+            "x": 233,
             "y": 325,
-            "width": 191,
+            "width": 194,
             "height": 38
           },
           "source": "tests/review.spec.js:16",
-          "duration": 169
+          "duration": 188
         }
       ]
     },
     {
-      "image": "3ad59ee111a0b839",
+      "image": "0399535f0b9f39f7",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -60,22 +60,22 @@
           "box": {
             "x": 247,
             "y": 78,
-            "width": 260,
+            "width": 266,
             "height": 21
           },
           "source": "tests/review.spec.js:18",
-          "duration": 243
+          "duration": 272
         },
         {
           "type": "assert",
           "message": "expect text \"unchanged\", \"removed\", \"changed\", \"unchanged\", \"new\" (getByRole('main').getByText(/^(unchanged|changed|new|removed)$/))",
           "source": "tests/review.spec.js:22",
-          "duration": 146
+          "duration": 164
         }
       ]
     },
     {
-      "image": "563c5f03393b6709",
+      "image": "8c091426b0a15d04",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -85,18 +85,18 @@
           "type": "action",
           "message": "click",
           "box": {
-            "x": 316,
+            "x": 319,
             "y": 681,
-            "width": 74,
+            "width": 78,
             "height": 19
           },
           "source": "tests/review.spec.js:25",
-          "duration": 180
+          "duration": 200
         }
       ]
     },
     {
-      "image": "07d7b1abd7dffe02",
+      "image": "e6926df53f20d8e1",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -106,30 +106,30 @@
           "type": "assert",
           "message": "expect class /pinned/",
           "box": {
-            "x": 316,
+            "x": 319,
             "y": 681,
-            "width": 74,
+            "width": 78,
             "height": 19
           },
           "source": "tests/review.spec.js:26",
-          "duration": 184
+          "duration": 211
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 459,
+            "x": 469,
             "y": 681,
-            "width": 40,
+            "width": 42,
             "height": 19
           },
           "source": "tests/review.spec.js:25",
-          "duration": 165
+          "duration": 204
         }
       ]
     },
     {
-      "image": "fb5a46bee259273c",
+      "image": "e3b532ea0d9077e4",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -139,30 +139,30 @@
           "type": "assert",
           "message": "expect class /pinned/",
           "box": {
-            "x": 459,
+            "x": 469,
             "y": 681,
-            "width": 40,
+            "width": 42,
             "height": 19
           },
           "source": "tests/review.spec.js:26",
-          "duration": 168
+          "duration": 213
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 390,
+            "x": 398,
             "y": 681,
-            "width": 69,
+            "width": 72,
             "height": 19
           },
           "source": "tests/review.spec.js:25",
-          "duration": 173
+          "duration": 198
         }
       ]
     },
     {
-      "image": "78d7b0161980203f",
+      "image": "8de87a3c6e87f845",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -172,30 +172,30 @@
           "type": "assert",
           "message": "expect class /pinned/",
           "box": {
-            "x": 390,
+            "x": 398,
             "y": 681,
-            "width": 69,
+            "width": 72,
             "height": 19
           },
           "source": "tests/review.spec.js:26",
-          "duration": 177
+          "duration": 198
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 899,
+            "x": 897,
             "y": 74,
-            "width": 83,
+            "width": 86,
             "height": 26
           },
           "source": "tests/review.spec.js:28",
-          "duration": 180
+          "duration": 197
         }
       ]
     },
     {
-      "image": "6426eafa96a6a671",
+      "image": "caaf95340ec64f05",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -205,12 +205,12 @@
           "type": "wait",
           "message": "waitForTimeout 300ms",
           "source": "tests/review.spec.js:29",
-          "duration": 443
+          "duration": 472
         }
       ]
     },
     {
-      "image": "96ec059647ce9e41",
+      "image": "51114d92121056c8",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -222,17 +222,17 @@
           "box": {
             "x": 247,
             "y": 78,
-            "width": 117,
+            "width": 118,
             "height": 21
           },
           "source": "tests/review.spec.js:33",
-          "duration": 165
+          "duration": 184
         },
         {
           "type": "assert",
           "message": "expect hidden (getByText(/^Error: uncaught in the page/))",
           "source": "tests/review.spec.js:35",
-          "duration": 1147
+          "duration": 1165
         },
         {
           "type": "action",
@@ -240,16 +240,16 @@
           "box": {
             "x": 247,
             "y": 615,
-            "width": 87,
+            "width": 89,
             "height": 19
           },
           "source": "tests/review.spec.js:36",
-          "duration": 170
+          "duration": 194
         }
       ]
     },
     {
-      "image": "6b29cbabf83578a9",
+      "image": "43b3090e2328e3d1",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -261,11 +261,11 @@
           "box": {
             "x": 314,
             "y": 645,
-            "width": 304,
+            "width": 303,
             "height": 55
           },
           "source": "tests/review.spec.js:37",
-          "duration": 183
+          "duration": 235
         },
         {
           "type": "action",
@@ -277,12 +277,12 @@
             "height": 26
           },
           "source": "tests/review.spec.js:38",
-          "duration": 169
+          "duration": 173
         }
       ]
     },
     {
-      "image": "8b0afee410b1ef47",
+      "image": "6eecc5ebaf91ebc5",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -298,12 +298,12 @@
             "height": 64
           },
           "source": "tests/review.spec.js:39",
-          "duration": 271
+          "duration": 247
         }
       ]
     },
     {
-      "image": "ab58d0f25fc4acbb",
+      "image": "b4ec5098b66b616a",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -319,12 +319,12 @@
             "height": 37
           },
           "source": "tests/review.spec.js:40",
-          "duration": 190
+          "duration": 181
         }
       ]
     },
     {
-      "image": "f098cf9242c5b11d",
+      "image": "75d38df0d7c44792",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -340,12 +340,12 @@
             "height": 41
           },
           "source": "tests/review.spec.js:41",
-          "duration": 290
+          "duration": 263
         }
       ]
     },
     {
-      "image": "43de877738500899",
+      "image": "ff56bc75dabf7e92",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -355,18 +355,18 @@
           "type": "action",
           "message": "click",
           "box": {
-            "x": 899,
+            "x": 897,
             "y": 60,
-            "width": 83,
+            "width": 86,
             "height": 26
           },
           "source": "tests/review.spec.js:44",
-          "duration": 220
+          "duration": 197
         }
       ]
     },
     {
-      "image": "579834854a39933b",
+      "image": "d23394c8831106bd",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -382,12 +382,12 @@
             "height": 18
           },
           "source": "tests/review.spec.js:45",
-          "duration": 251
+          "duration": 244
         }
       ]
     },
     {
-      "image": "372ac9d8a0546681",
+      "image": "605f6b06014d1021",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -397,18 +397,18 @@
           "type": "action",
           "message": "click",
           "box": {
-            "x": 659,
+            "x": 656,
             "y": 418,
-            "width": 111,
+            "width": 114,
             "height": 38
           },
           "source": "tests/review.spec.js:46",
-          "duration": 203
+          "duration": 202
         }
       ]
     },
     {
-      "image": "cc2436b52f8d6859",
+      "image": "3802154d43fc5655",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -418,18 +418,18 @@
           "type": "assert",
           "message": "expect visible",
           "box": {
-            "x": 227,
+            "x": 228,
             "y": 325,
             "width": 348,
             "height": 48
           },
           "source": "tests/review.spec.js:47",
-          "duration": 293
+          "duration": 269
         }
       ]
     },
     {
-      "image": "f90512024dbef31a",
+      "image": "96221fb87f9d4167",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -438,8 +438,8 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 33ms",
-          "source": "http://localhost:45431/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQsIHdpdGggYSBjb21tZW50Il0:200:13"
+          "message": "Aberdeen queue took 19ms",
+          "source": "http://localhost:37199/test/WyJ0ZXN0cy9leGFtcGxlLnNwZWMuanMiLCJ1bmNoYW5nZWQsIHdpdGggYSBjb21tZW50Il0:202:13"
         },
         {
           "type": "page",
@@ -456,7 +456,7 @@
             "height": 20
           },
           "source": "tests/review.spec.js:51",
-          "duration": 229
+          "duration": 204
         },
         {
           "type": "action",
@@ -464,16 +464,16 @@
           "box": {
             "x": 539,
             "y": 148,
-            "width": 120,
+            "width": 122,
             "height": 528
           },
           "source": "tests/review.spec.js:52",
-          "duration": 188
+          "duration": 176
         }
       ]
     },
     {
-      "image": "6c693ed5e171fb29",
+      "image": "85cc953ae35c0200",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -483,7 +483,7 @@
           "type": "assert",
           "message": "expect count 3 (getByRole('main').getByRole('img'))",
           "source": "tests/review.spec.js:53",
-          "duration": 189
+          "duration": 174
         },
         {
           "type": "action",
@@ -495,12 +495,12 @@
             "height": 528
           },
           "source": "tests/review.spec.js:54",
-          "duration": 190
+          "duration": 178
         }
       ]
     },
     {
-      "image": "eabbd240da41034e",
+      "image": "c93a5dab86806755",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -516,7 +516,7 @@
             "height": 420
           },
           "source": "tests/review.spec.js:55",
-          "duration": 176
+          "duration": 177
         },
         {
           "type": "action",
@@ -528,12 +528,12 @@
             "height": 26
           },
           "source": "tests/review.spec.js:56",
-          "duration": 166
+          "duration": 179
         }
       ]
     },
     {
-      "image": "790cce931337e1aa",
+      "image": "8651d97503699f28",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -543,15 +543,15 @@
           "type": "assert",
           "message": "expect count 0 (getByText('The outline should be blue'))",
           "source": "tests/review.spec.js:57",
-          "duration": 2219
+          "duration": 2217
         },
         {
           "type": "action",
           "message": "click",
           "box": {
-            "x": 760,
+            "x": 757,
             "y": 17,
-            "width": 75,
+            "width": 77,
             "height": 26
           },
           "source": "tests/review.spec.js:59",
@@ -560,7 +560,7 @@
       ]
     },
     {
-      "image": "45889b92250503ce",
+      "image": "90ab6dc6ffd2502f",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -576,7 +576,7 @@
             "height": 43
           },
           "source": "tests/review.spec.js:60",
-          "duration": 287
+          "duration": 255
         }
       ]
     }

@@ -4,7 +4,7 @@
   "title": "captures screenshots for locator reads and timed waits",
   "steps": [
     {
-      "image": "60e335824bde2d11",
+      "image": "8faa2974d0642292",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,43 +13,43 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 19ms",
-          "source": "http://localhost:45467/:200:13"
+          "message": "Aberdeen queue took 20ms",
+          "source": "http://localhost:35031/:202:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:219"
+          "source": "tests/shotest.spec.js:235"
         },
         {
           "type": "check",
           "message": "textContent",
           "box": {
-            "x": 944,
+            "x": 943,
             "y": 660,
-            "width": 56,
+            "width": 57,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:231",
-          "duration": 190
+          "source": "tests/shotest.spec.js:247",
+          "duration": 199
         },
         {
           "type": "wait",
           "message": "waitForTimeout 120ms",
-          "source": "tests/shotest.spec.js:232",
-          "duration": 230
+          "source": "tests/shotest.spec.js:248",
+          "duration": 220
         },
         {
           "type": "check",
           "message": "textContent",
           "box": {
-            "x": 944,
+            "x": 943,
             "y": 660,
-            "width": 56,
+            "width": 57,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:233",
-          "duration": 168
+          "source": "tests/shotest.spec.js:249",
+          "duration": 189
         }
       ]
     }

@@ -4,7 +4,7 @@
   "title": "negative assertions on absent elements complete quickly",
   "steps": [
     {
-      "image": "cf1ace242a43565a",
+      "image": "258e69ddc800994e",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,31 +13,31 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 20ms",
-          "source": "http://localhost:35223/:200:13"
+          "message": "Aberdeen queue took 22ms",
+          "source": "http://localhost:40699/:202:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:240"
+          "source": "tests/shotest.spec.js:256"
         },
         {
           "type": "assert",
           "message": "expect not visible (getByText('this text exists nowhere on the page'))",
-          "source": "tests/shotest.spec.js:247",
-          "duration": 2192
+          "source": "tests/shotest.spec.js:263",
+          "duration": 2170
         },
         {
           "type": "check",
           "message": "waitFor hidden (getByText('no such element either'))",
-          "source": "tests/shotest.spec.js:248",
-          "duration": 2174
+          "source": "tests/shotest.spec.js:264",
+          "duration": 2149
         },
         {
           "type": "check",
           "message": "isHidden (getByText('still nothing'))",
-          "source": "tests/shotest.spec.js:249",
-          "duration": 2169
+          "source": "tests/shotest.spec.js:265",
+          "duration": 2152
         }
       ]
     }

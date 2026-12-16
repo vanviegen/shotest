@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.0 (2026-12-16)
+
+- Text in screenshots shows its weight: Chromium renders `system-ui` in Roboto, which has every weight, where the Playwright image had only a CJK face with a regular weight, so 500, 600 and 700 all looked like regular text. Expect most screenshots to change once after upgrading, as with a Playwright upgrade: review and accept them. Set `FONTCONFIG_FILE` in your config's `launchOptions.env` to bring fonts of your own (see *Deterministic screenshots* in the README).
+- Results cached by earlier versions are not reused, as they were rendered with the old fonts.
+
 ## 2.14.0 (2026-12-03)
 
 - The `regions` test option is gone, and with it the overview's list of region changes: every screenshot is stored as one image again. It saved little: most changes are in a page's own content, which was stored anew for every screenshot all the same. Remove the option from your config.

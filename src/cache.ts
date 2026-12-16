@@ -10,9 +10,10 @@
  *   <cache>/<hash>.png                           the screenshots of them all
  *
  * The renderer (the Playwright container image, or the native Playwright
- * version) is part of the key: a screenshot is only as reproducible as what
- * rendered it. Whether a result still matches its baseline is not: that is
- * decided where the result is used, against that checkout's baselines.
+ * version, plus the fonts ShoTest gives Chromium) is part of the key: a
+ * screenshot is only as reproducible as what rendered it. Whether a result
+ * still matches its baseline is not: that is decided where the result is
+ * used, against that checkout's baselines.
  *
  * Whatever was not used for a month is removed (see pruneCache), so files are
  * touched when used.
@@ -31,9 +32,13 @@ export function cacheDir(): string {
     return path.resolve(process.env.SHOTEST_CACHE_DIR || path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'shotest'));
 }
 
+// What ShoTest adds to every renderer: the fonts of fonts.conf. Results
+// rendered with other fonts are not passed off as current.
+const FONTS = 'roboto';
+
 /** The directory in `cache` of the results on a source tree, as rendered by `renderer`. */
 export function cacheResultsDir(cache: string, tree: string, renderer: string): string {
-    return path.join(cache, `${tree}-${renderer.replace(/[^A-Za-z0-9.]+/g, '-')}`);
+    return path.join(cache, `${tree}-${renderer.replace(/[^A-Za-z0-9.]+/g, '-')}-${FONTS}`);
 }
 
 function touch(file: string): void {

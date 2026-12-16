@@ -4,7 +4,7 @@
   "title": "a capture on a page that never settles fails the test, naming the culprit",
   "steps": [
     {
-      "image": "17f3f2f80a32731a",
+      "image": "a9cf6460d752229f",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,44 +13,44 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 18ms",
-          "source": "http://localhost:42537/:200:13"
+          "message": "Aberdeen queue took 21ms",
+          "source": "http://localhost:46221/:202:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:326"
+          "source": "tests/shotest.spec.js:342"
         },
         {
           "type": "assert",
           "message": "expect text \"0\"",
           "box": {
-            "x": 966,
+            "x": 967,
             "y": 660,
-            "width": 34,
+            "width": 33,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:330",
-          "duration": 634
+          "source": "tests/shotest.spec.js:346",
+          "duration": 612
         },
         {
           "type": "error",
           "message": "Page did not settle within 500ms: the DOM kept mutating (last: attribute \"data-tick\" on p#probe). Find what keeps the page moving and stop it under test, or wrap this part in suppressScreenshots() to capture nothing here.",
-          "source": "tests/shotest.spec.js:330"
+          "source": "tests/shotest.spec.js:346"
         }
       ],
       "unstable": "Page did not settle within 500ms: the DOM kept mutating (last: attribute \"data-tick\" on p#probe)"
     },
     {
       "gap": "Open a test while the page keeps moving",
-      "source": "tests/shotest.spec.js:337"
+      "source": "tests/shotest.spec.js:353"
     },
     {
       "gap": "Capture the moving page anyway",
-      "source": "tests/shotest.spec.js:342"
+      "source": "tests/shotest.spec.js:358"
     },
     {
-      "image": "9c2b0c66ab0ee898",
+      "image": "8d7539c5410651ac",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -59,20 +59,20 @@
         {
           "type": "screenshot",
           "message": "ticking",
-          "source": "tests/shotest.spec.js:343",
-          "duration": 614
+          "source": "tests/shotest.spec.js:359",
+          "duration": 602
         },
         {
           "type": "assert",
           "message": "expect text \"0\"",
           "box": {
-            "x": 966,
+            "x": 967,
             "y": 660,
-            "width": 34,
+            "width": 33,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:347",
-          "duration": 242
+          "source": "tests/shotest.spec.js:363",
+          "duration": 238
         }
       ],
       "unstable": "Page did not settle within 500ms: the DOM kept mutating (last: attribute \"data-tick\" on p#probe)"

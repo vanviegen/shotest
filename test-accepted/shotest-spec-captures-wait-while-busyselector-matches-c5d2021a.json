@@ -4,7 +4,7 @@
   "title": "captures wait while busySelector matches",
   "steps": [
     {
-      "image": "348839fb6e896e46",
+      "image": "0314fc9818d905af",
       "viewport": {
         "width": 1000,
         "height": 700
@@ -13,24 +13,24 @@
         {
           "type": "console",
           "consoleType": "debug",
-          "message": "Aberdeen queue took 19ms",
-          "source": "http://localhost:35633/:200:13"
+          "message": "Aberdeen queue took 20ms",
+          "source": "http://localhost:33417/:202:13"
         },
         {
           "type": "page",
           "message": "goto /",
-          "source": "tests/shotest.spec.js:150"
+          "source": "tests/shotest.spec.js:166"
         },
         {
           "type": "assert",
           "message": "expect text \"ready\"",
           "box": {
-            "x": 938,
+            "x": 937,
             "y": 660,
-            "width": 62,
+            "width": 63,
             "height": 40
           },
-          "source": "tests/shotest.spec.js:168",
+          "source": "tests/shotest.spec.js:184",
           "duration": 204
         }
       ]
